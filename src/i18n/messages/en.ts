@@ -377,7 +377,7 @@ export const en = {
       "Addresses are stored from the moment this version reads the access log. Entries from before carry none, so the map fills up as requests arrive.",
     mapHeading: "Where requests come from",
     mapHint:
-      "One shaded country, darker for more requests. Counted as one visitor per address.",
+      "Every state outlined; the ones with traffic are filled, darker where more visitors came from.",
     zoomHint:
       "Scroll, pinch or double-click the map to zoom; drag to move around.",
     zoomIn: "Zoom in",

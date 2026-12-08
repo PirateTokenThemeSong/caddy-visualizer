@@ -333,10 +333,25 @@ export function WorldMap({
     );
   };
 
+  /**
+   * Fill by rank, not by raw share. Traffic is extremely skewed — on this
+   * deployment one address is ~82% of the window — so scaling by value leaves
+   * every other country at the same invisible wash. Ranking spreads the visible
+   * range across however long the tail is, and a single request still reads as
+   * "some traffic" rather than "none".
+   */
+  const rankOpacity = useMemo(() => {
+    const ordered = [...filled].sort((a, b) => a.requests - b.requests);
+    const byIso = new Map<string, number>();
+    ordered.forEach((row, index) => {
+      const share = ordered.length === 1 ? 1 : index / (ordered.length - 1);
+      // Faintest still visible; the busiest is nearly solid.
+      byIso.set(row.iso, 0.2 + 0.68 * share);
+    });
+    return byIso;
+  }, [filled]);
+  const fillOpacity = (iso: string) => rankOpacity.get(iso) ?? 0.2;
   const radius = (requests: number) => 3 + 14 * Math.sqrt(requests / max);
-  // One hue, opacity by share: faint still visible, the busiest almost solid.
-  const fillOpacity = (requests: number) =>
-    0.12 + 0.72 * Math.sqrt(requests / max);
   const zoomed = view.k > 1;
 
   return (
@@ -388,7 +403,7 @@ export function WorldMap({
                 className="stroke-ember-ink/50"
                 style={{
                   fill: "var(--ember)",
-                  fillOpacity: fillOpacity(row.requests),
+                  fillOpacity: fillOpacity(row.iso),
                 }}
                 strokeWidth={0.5}
                 vectorEffect="non-scaling-stroke"

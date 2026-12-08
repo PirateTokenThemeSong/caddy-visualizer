@@ -381,7 +381,7 @@ export const de: Messages = {
       "Adressen werden ab dieser Version aus dem Access-Log gespeichert. Ältere Einträge enthalten keine, die Karte füllt sich also mit den eintreffenden Requests.",
     mapHeading: "Woher die Requests kommen",
     mapHint:
-      "Ein eingefärbtes Land, dunkler bei mehr Requests. Gezählt wird eine Adresse als ein Besucher.",
+      "Alle Staaten umrissen; die mit Traffic sind eingefärbt, dunkler bei mehr Besuchern.",
     zoomHint:
       "Mit Scrollen, Pinch oder Doppelklick zoomen; zum Verschieben ziehen.",
     zoomIn: "Vergrößern",
