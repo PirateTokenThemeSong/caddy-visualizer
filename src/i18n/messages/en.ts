@@ -28,6 +28,11 @@ export const en = {
       short: "Logs",
       intro: "Individual requests, newest first.",
     },
+    visitors: {
+      label: "Visitors",
+      short: "Visitors",
+      intro: "Who called, from which country, and what was rejected.",
+    },
     config: {
       label: "Caddy Config",
       short: "Config",
@@ -364,6 +369,49 @@ export const en = {
     duration: "Duration",
     size: "Size",
     older: "Older entries",
+  },
+  visitors: {
+    title: "Visitors",
+    emptyTitle: "No visitor addresses yet",
+    emptyText:
+      "Addresses are stored from the moment this version reads the access log. Entries from before carry none, so the map fills up as requests arrive.",
+    mapHeading: "Where requests come from",
+    mapHint:
+      "One dot per country, sized by requests. Counted as one visitor per address.",
+    countriesHeading: "By country",
+    countriesEmpty: "No country could be determined for this range.",
+    ipsHeading: "Busiest addresses",
+    ipsHint: "The busiest addresses of the range.",
+    country: "Country",
+    address: "Address",
+    requests: "Requests",
+    addresses: "Addresses",
+    rejected: "Rejected",
+    share: "Share",
+    hosts: "Hosts",
+    lastSeen: "Last seen",
+    unknown: "Unknown",
+    viaCloudflare: "Arrived through Cloudflare",
+    unknownCountries: (requests: string, ips: number) =>
+      `${requests} requests from ${ips} ${ips === 1 ? "address" : "addresses"} could not be placed in a country.`,
+    geoReady: (build: string) =>
+      `Countries from the DB-IP database, build ${build}, refreshed monthly.`,
+    geoOff:
+      "Country lookup is switched off (GEOIP_DIR=none). Addresses are still recorded.",
+    geoPending:
+      "The country database is downloading; addresses are already being recorded.",
+    geoFailed: (error: string) =>
+      `The country database could not be downloaded, so countries stay unknown: ${error}`,
+    tiles: {
+      visitors: "Visitors",
+      visitorsDetail: "Distinct addresses",
+      countries: "Countries",
+      countriesDetail: "With at least one request",
+      requests: "Requests",
+      requestsDetail: "Served through Cloudflare",
+      rejected: "Rejected",
+      rejectedDetail: "4xx and 5xx responses",
+    },
   },
   settings: {
     title: "Settings",

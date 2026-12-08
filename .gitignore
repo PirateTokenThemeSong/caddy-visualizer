@@ -52,3 +52,5 @@ next-env.d.ts
 *.db-shm
 *.db-wal
 /secrets/
+
+.devdata

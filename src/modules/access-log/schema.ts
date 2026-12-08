@@ -12,8 +12,9 @@ export const ENTRY_RETENTION_MS = 14 * 24 * 3600_000;
 export const ROLLUP_RETENTION_MS = 396 * 24 * 3600_000;
 
 /**
- * Requests from Caddy's access log, reduced to the fields of ARCHITECTURE.md
- * 6.4: no client IP, query string, headers or user agent. Kept 14 days.
+ * Requests from Caddy's access log, reduced to the fields the views use: no
+ * query string, no headers, no user agent. The visitor address is kept (and
+ * its country cached separately) for the visitors view. Kept 14 days.
  */
 export const accessLogEntries = sqliteTable(
   "access_log_entries",
@@ -35,11 +36,25 @@ export const accessLogEntries = sqliteTable(
      * upstream (all unavailable, or rejected before proxying).
      */
     upstream: text("upstream"),
+    /**
+     * Visitor address: `Cf-Connecting-Ip` when the line came through
+     * Cloudflare, else Caddy's `remote_ip`. Nullable because rows written
+     * before this column existed have no address.
+     */
+    clientIp: text("client_ip"),
+    /** The line arrived through Cloudflare's edge (see `cloudflare.ts`). */
+    viaCloudflare: integer("via_cloudflare", { mode: "boolean" }),
+    /**
+     * Country Cloudflare reported for the client (`Cf-Ipcountry`). Only the
+     * header's own claim: hosts behind no proxy never carry it.
+     */
+    cloudflareCountry: text("cloudflare_country"),
   },
   (table) => [
     index("access_log_entries_ts_idx").on(table.ts),
     index("access_log_entries_host_ts_idx").on(table.host, table.ts),
     index("access_log_entries_status_ts_idx").on(table.status, table.ts),
+    index("access_log_entries_ip_ts_idx").on(table.clientIp, table.ts),
   ],
 );
 

@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs";
-import { normalize } from "node:path";
+import { posix } from "node:path";
 
 import { z } from "zod";
 
@@ -17,7 +17,8 @@ const caddyPath = (fallback: string) =>
       .refine(
         (value) =>
           CADDYFILE_PATH_PATTERN.test(value) &&
-          normalize(value) === value &&
+          // Container paths: a Windows dev machine must not rewrite them.
+          posix.normalize(value) === value &&
           !value.endsWith("/"),
         "absolute normalized path of the characters A–Z a–z 0–9 . _ - /",
       )
@@ -99,6 +100,11 @@ const envSchema = z.object({
   CADDY_MANAGED_DIR: caddyPath("/config/manager"),
   /** Caddy's JSON access log (read-only); source of metrics and logs. */
   CADDY_ACCESS_LOG_FILE: caddyPath("/config/logs/access.log"),
+  /**
+   * Folder of the GeoIP database (DB-IP country lite). Unset: `geoip/` beside
+   * the SQLite file. `none` turns the visitor-country feature off.
+   */
+  GEOIP_DIR: z.preprocess(emptyToUndefined, z.string().trim().optional()),
   /**
    * Domains whose host names may resolve to private addresses (split DNS,
    * internal-only sites) for the certificate checks, e.g. `home.example.com,lan`.

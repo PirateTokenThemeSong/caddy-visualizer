@@ -3,6 +3,7 @@ import { getDb } from "@/server/db";
 import { getEnv } from "@/server/env";
 
 import { instanceLockFailure } from "../caddy/engine";
+import { geoFolder, refreshGeoDatabase, resolveCountries } from "./geo";
 import { code } from "@/i18n/codes";
 
 /*
@@ -13,9 +14,13 @@ import { code } from "@/i18n/codes";
 
 const INTERVAL_MS = 10_000;
 const PRUNE_EVERY_MS = 3600_000;
+/** The GeoIP database is checked once a day; a failed check retries sooner. */
+const GEO_CHECK_EVERY_MS = 6 * 3600_000;
 
 export interface IngestionStatus {
   path: string;
+  /** Country lookups answered so far this run, for the settings panel. */
+  resolvedIps: number;
   state:
     | "idle"
     | "missing"
@@ -54,12 +59,14 @@ export function startIngestion(log: Pick<Console, "info" | "warn">): void {
   const path = getEnv().CADDY_ACCESS_LOG_FILE;
   const status: IngestionStatus = {
     path,
+    resolvedIps: 0,
     state: "idle",
     lastRunAt: null,
     lastStored: 0,
   };
   let running = false;
   let lastPrune = 0;
+  let lastGeoCheck = 0;
   let lastState: IngestionStatus["state"] = "idle";
 
   const run = async () => {
@@ -78,13 +85,26 @@ export function startIngestion(log: Pick<Console, "info" | "warn">): void {
         return;
       }
       const db = getDb();
-      const result = await ingestOnce(db, path);
+      const env = getEnv();
+      const folder = geoFolder(env.DATABASE_PATH, env.GEOIP_DIR);
+      const result = await ingestOnce(db, path, new Date(), async (ips) => {
+        const countries = await resolveCountries(db, folder, ips);
+        status.resolvedIps += countries.size;
+      });
       status.state = result.state;
       status.lastStored = result.stored;
       status.message = result.gap ? code("ingestion.gap") : undefined;
       if (Date.now() - lastPrune > PRUNE_EVERY_MS) {
         pruneAccessLog(db);
         lastPrune = Date.now();
+      }
+      // Its own gate (daily inside) so a failing download cannot stall ingestion.
+      if (
+        folder !== undefined &&
+        Date.now() - lastGeoCheck > GEO_CHECK_EVERY_MS
+      ) {
+        lastGeoCheck = Date.now();
+        await refreshGeoDatabase(db, folder, { log });
       }
     } catch (error) {
       Object.assign(status, { message: undefined }, errorState(error));

@@ -2,10 +2,11 @@ import { createHash } from "node:crypto";
 import { open, readdir, stat } from "node:fs/promises";
 import { basename, dirname, join } from "node:path";
 
-import { eq, lt, sql } from "drizzle-orm";
+import { eq, inArray, lt, sql } from "drizzle-orm";
 
 import type { Db } from "@/server/db/client";
 
+import { ipGeo } from "./geo-schema";
 import { type AccessLogEntry, parseAccessLogLine } from "./parser";
 import {
   accessLogEntries,
@@ -31,6 +32,8 @@ const MAX_BYTES_PER_RUN = 32 * 1024 * 1024;
 
 export interface IngestResult {
   state: "missing" | "ok";
+  /** Visitor addresses of this batch with no stored country yet. */
+  ips: string[];
   stored: number;
   skipped: number;
   /** The previous file was rotated away; true also when it was gone (gap). */
@@ -48,9 +51,12 @@ export async function ingestOnce(
   db: Db,
   path: string,
   now: Date = new Date(),
+  /** Addresses of the batch that no lookup answered yet, for the caller to resolve. */
+  onIps?: (ips: string[]) => void | Promise<void>,
 ): Promise<IngestResult> {
   const result: IngestResult = {
     state: "ok",
+    ips: [],
     stored: 0,
     skipped: 0,
     rotated: false,
@@ -78,7 +84,7 @@ export async function ingestOnce(
     .get();
 
   if (!cursor) {
-    await readFrom(db, path, path, identity, 0, now, result, budget);
+    await readFrom(db, path, path, identity, 0, now, result, budget, onIps);
     return result;
   }
   const sameFile =
@@ -97,6 +103,7 @@ export async function ingestOnce(
       now,
       result,
       budget,
+      onIps,
     );
     return result;
   }
@@ -113,6 +120,7 @@ export async function ingestOnce(
       now,
       result,
       budget,
+      onIps,
     );
     // Not finished within this run's budget: continue there next time.
     if (!done) return result;
@@ -128,7 +136,7 @@ export async function ingestOnce(
     })
     .where(eq(ingestionCursors.path, path))
     .run();
-  await readFrom(db, path, path, identity, 0, now, result, budget);
+  await readFrom(db, path, path, identity, 0, now, result, budget, onIps);
   return result;
 }
 
@@ -163,6 +171,7 @@ async function readFrom(
   now: Date,
   result: IngestResult,
   budget: { bytes: number },
+  onIps?: (ips: string[]) => void | Promise<void>,
 ): Promise<boolean> {
   const handle = await open(file, "r");
   try {
@@ -171,24 +180,30 @@ async function readFrom(
     let lines: string[] = [];
     let consumed = 0;
     const chunk = Buffer.alloc(CHUNK_BYTES);
-    const commit = () => {
+    const commit = async () => {
+      const pendingLines = lines;
       position = commitBatch(
         db,
         cursorPath,
         identity,
         position,
         consumed,
-        lines,
+        pendingLines,
         now,
         result,
       );
       lines = [];
       consumed = 0;
+      if (onIps !== undefined && result.ips.length > 0) {
+        const ips = result.ips;
+        result.ips = [];
+        await onIps(ips);
+      }
     };
     if (offset === 0) commitCursor(db, cursorPath, identity, 0, 0, now);
     for (;;) {
       if (budget.bytes <= 0) {
-        if (lines.length > 0) commit();
+        if (lines.length > 0) await commit();
         return false;
       }
       const { bytesRead } = await handle.read(
@@ -205,10 +220,10 @@ async function readFrom(
         lines.push(pending.subarray(0, newline).toString("utf8"));
         consumed += newline + 1;
         pending = pending.subarray(newline + 1);
-        if (lines.length >= BATCH_LINES) commit();
+        if (lines.length >= BATCH_LINES) await commit();
       }
     }
-    if (lines.length > 0) commit();
+    if (lines.length > 0) await commit();
     return true;
   } finally {
     await handle.close();
@@ -256,6 +271,8 @@ function commitBatch(
     rollups.set(key, rollup);
   }
   const recent = entries.filter((entry) => entry.ts >= entryCutoff);
+  // Addresses without a stored country yet, looked up after the commit.
+  const unresolved = unresolvedIps(db, recent);
   const next = position + consumed;
 
   db.transaction((tx) => {
@@ -286,7 +303,32 @@ function commitBatch(
   });
   result.stored += recent.length;
   result.skipped += skipped;
+  result.ips = unresolved;
   return next;
+}
+
+/**
+ * Addresses of `entries` that no lookup has answered yet. Two statements per
+ * batch instead of one per line: a scan of 1000 requests shares one address.
+ */
+function unresolvedIps(db: Db, entries: AccessLogEntry[]): string[] {
+  const ips = [
+    ...new Set(
+      entries
+        .map((entry) => entry.clientIp)
+        .filter((ip): ip is string => ip !== null),
+    ),
+  ];
+  if (ips.length === 0) return [];
+  const known = new Set(
+    db
+      .select({ ip: ipGeo.ip })
+      .from(ipGeo)
+      .where(inArray(ipGeo.ip, ips))
+      .all()
+      .map((row) => row.ip),
+  );
+  return ips.filter((ip) => !known.has(ip));
 }
 
 type Tx = Parameters<Parameters<Db["transaction"]>[0]>[0];

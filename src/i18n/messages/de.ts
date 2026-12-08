@@ -27,6 +27,11 @@ export const de: Messages = {
       short: "Logs",
       intro: "Einzelne Requests, die neuesten zuerst.",
     },
+    visitors: {
+      label: "Besucher",
+      short: "Besucher",
+      intro: "Wer angefragt hat, aus welchem Land, und was abgelehnt wurde.",
+    },
     config: {
       label: "Caddy Config",
       short: "Config",
@@ -368,6 +373,49 @@ export const de: Messages = {
     duration: "Dauer",
     size: "Größe",
     older: "Ältere Einträge",
+  },
+  visitors: {
+    title: "Besucher",
+    emptyTitle: "Noch keine Besucher-Adressen",
+    emptyText:
+      "Adressen werden ab dieser Version aus dem Access-Log gespeichert. Ältere Einträge enthalten keine, die Karte füllt sich also mit den eintreffenden Requests.",
+    mapHeading: "Woher die Requests kommen",
+    mapHint:
+      "Ein Punkt pro Land, Größe nach Requests. Gezählt wird eine Adresse als ein Besucher.",
+    countriesHeading: "Nach Land",
+    countriesEmpty: "Für diesen Zeitraum ließ sich kein Land bestimmen.",
+    ipsHeading: "Aktivste Adressen",
+    ipsHint: "Die aktivsten Adressen des Zeitraums.",
+    country: "Land",
+    address: "Adresse",
+    requests: "Requests",
+    addresses: "Adressen",
+    rejected: "Abgelehnt",
+    share: "Anteil",
+    hosts: "Hosts",
+    lastSeen: "Zuletzt",
+    unknown: "Unbekannt",
+    viaCloudflare: "Über Cloudflare eingetroffen",
+    unknownCountries: (requests: string, ips: number) =>
+      `${requests} Requests von ${ips} ${ips === 1 ? "Adresse" : "Adressen"} ließen sich keinem Land zuordnen.`,
+    geoReady: (build: string) =>
+      `Länder aus der DB-IP-Datenbank, Stand ${build}, monatlich aktualisiert.`,
+    geoOff:
+      "Die Länderzuordnung ist abgeschaltet (GEOIP_DIR=none). Adressen werden weiterhin gespeichert.",
+    geoPending:
+      "Die Länderdatenbank wird geladen; Adressen werden bereits gespeichert.",
+    geoFailed: (error: string) =>
+      `Die Länderdatenbank konnte nicht geladen werden, Länder bleiben unbekannt: ${error}`,
+    tiles: {
+      visitors: "Besucher",
+      visitorsDetail: "Verschiedene Adressen",
+      countries: "Länder",
+      countriesDetail: "Mit mindestens einem Request",
+      requests: "Requests",
+      requestsDetail: "Über Cloudflare ausgeliefert",
+      rejected: "Abgelehnt",
+      rejectedDetail: "4xx- und 5xx-Antworten",
+    },
   },
   settings: {
     title: "Settings",

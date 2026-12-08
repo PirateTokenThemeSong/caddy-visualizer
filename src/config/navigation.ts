@@ -1,5 +1,6 @@
 import {
   ChartLine,
+  Globe2,
   LayoutDashboard,
   type LucideIcon,
   ScrollText,
@@ -12,7 +13,13 @@ export interface NavItem {
   href: string;
   /** Texts in `messages.nav[key]`: label, and a short one for the bottom bar and rail. */
   key:
-    "dashboard" | "metrics" | "logs" | "config" | "certificates" | "settings";
+    | "dashboard"
+    | "metrics"
+    | "logs"
+    | "visitors"
+    | "config"
+    | "certificates"
+    | "settings";
   icon: LucideIcon;
   /**
    * `primary` items appear everywhere, including the mobile bottom bar.
@@ -39,6 +46,12 @@ export const navItems: readonly NavItem[] = [
     key: "logs",
     icon: ScrollText,
     placement: "primary",
+  },
+  {
+    href: "/visitors",
+    key: "visitors",
+    icon: Globe2,
+    placement: "secondary",
   },
   {
     href: "/config",

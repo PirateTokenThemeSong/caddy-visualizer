@@ -1,8 +1,10 @@
 /*
- * One line of Caddy's JSON access log → the stored fields (ARCHITECTURE.md
- * 6.4). Everything else in the line (client IP, query string, headers, user
- * agent, TLS details) is never read into the result.
+ * One line of Caddy's JSON access log → the stored fields. The client address
+ * and Cloudflare's country claim are the only request details beyond the
+ * request line that are read; headers, query string and user agent are not.
  */
+
+import { visitorOf } from "./visitor";
 
 export interface AccessLogEntry {
   /** Epoch milliseconds (UTC). */
@@ -19,6 +21,12 @@ export interface AccessLogEntry {
    * "" when the field was empty (no upstream reached, e.g. all down).
    */
   upstream: string | null;
+  /** Visitor address, or null when the line carries none. */
+  clientIp: string | null;
+  /** The line came through a Cloudflare edge address. */
+  viaCloudflare: boolean;
+  /** `Cf-Ipcountry` of the line, upper case; null without the header. */
+  cloudflareCountry: string | null;
 }
 
 const MAX_PATH_LENGTH = 2048;
@@ -60,6 +68,11 @@ export function parseAccessLogLine(line: string): AccessLogEntry | null {
   }
   const duration = value.duration;
   const size = value.size;
+  const headers = headersOf(request);
+  const visitor = visitorOf(request.remote_ip, headers);
+  const claimed = visitor.viaCloudflare
+    ? headerOf(headers, "Cf-Ipcountry")
+    : null;
   return {
     ts,
     host,
@@ -70,7 +83,39 @@ export function parseAccessLogLine(line: string): AccessLogEntry | null {
       typeof duration === "number" && duration >= 0 ? duration * 1000 : 0,
     bytes: typeof size === "number" && size >= 0 ? Math.round(size) : 0,
     upstream: "upstream" in value ? upstreamOf(value.upstream) : null,
+    clientIp: visitor.ip,
+    viaCloudflare: visitor.viaCloudflare,
+    cloudflareCountry:
+      claimed !== null && /^[a-z]{2}$/i.test(claimed)
+        ? claimed.toUpperCase()
+        : null,
   };
+}
+
+function headersOf(
+  request: Record<string, unknown>,
+): Record<string, unknown> | null {
+  const headers = request.headers;
+  return headers !== null &&
+    typeof headers === "object" &&
+    !Array.isArray(headers)
+    ? (headers as Record<string, unknown>)
+    : null;
+}
+
+/** Header names are case-insensitive in the log; the first match wins. */
+function headerOf(
+  headers: Record<string, unknown> | null,
+  name: string,
+): string | null {
+  if (!headers) return null;
+  const lower = name.toLowerCase();
+  for (const [key, value] of Object.entries(headers)) {
+    if (key.toLowerCase() !== lower) continue;
+    const first = Array.isArray(value) ? value[0] : value;
+    return typeof first === "string" ? first : null;
+  }
+  return null;
 }
 
 /** Lower case, without port and IPv6 brackets. */
