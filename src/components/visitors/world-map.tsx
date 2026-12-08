@@ -334,23 +334,27 @@ export function WorldMap({
   };
 
   /**
-   * Fill by rank, not by raw share. Traffic is extremely skewed — on this
-   * deployment one address is ~82% of the window — so scaling by value leaves
-   * every other country at the same invisible wash. Ranking spreads the visible
-   * range across however long the tail is, and a single request still reads as
-   * "some traffic" rather than "none".
+   * Fill by rank in a few discrete steps, not by raw share. Traffic here is
+   * extremely skewed — one address is ~82% of the window — so a continuous
+   * value scale leaves every country at the same invisible wash while a
+   * rank-shaped one saturates the map. Steps keep the comparison honest: the
+   * reader sees "busiest / busy / some / little" and the countries with a
+   * single request stay visibly pale instead of disappearing.
    */
   const rankOpacity = useMemo(() => {
-    const ordered = [...filled].sort((a, b) => a.requests - b.requests);
+    const ordered = [...filled].sort((a, b) => b.requests - a.requests);
     const byIso = new Map<string, number>();
+    const count = ordered.length;
     ordered.forEach((row, index) => {
-      const share = ordered.length === 1 ? 1 : index / (ordered.length - 1);
-      // Faintest still visible; the busiest is nearly solid.
-      byIso.set(row.iso, 0.2 + 0.68 * share);
+      const share = count <= 1 ? 0 : index / (count - 1);
+      // Four steps: 0.12, 0.28, 0.46, 0.72.
+      const step =
+        share < 0.08 ? 0.72 : share < 0.25 ? 0.46 : share < 0.55 ? 0.28 : 0.12;
+      byIso.set(row.iso, step);
     });
     return byIso;
   }, [filled]);
-  const fillOpacity = (iso: string) => rankOpacity.get(iso) ?? 0.2;
+  const fillOpacity = (iso: string) => rankOpacity.get(iso) ?? 0.12;
   const radius = (requests: number) => 3 + 14 * Math.sqrt(requests / max);
   const zoomed = view.k > 1;
 
