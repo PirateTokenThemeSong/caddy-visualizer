@@ -347,9 +347,10 @@ export function WorldMap({
     const count = ordered.length;
     ordered.forEach((row, index) => {
       const share = count <= 1 ? 0 : index / (count - 1);
-      // Four steps: 0.12, 0.28, 0.46, 0.72.
+      // Four steps, deliberately pale in the middle: a big country that merely
+      // has "some" traffic should not tint half the map.
       const step =
-        share < 0.08 ? 0.72 : share < 0.25 ? 0.46 : share < 0.55 ? 0.28 : 0.12;
+        share < 0.08 ? 0.6 : share < 0.25 ? 0.34 : share < 0.55 ? 0.16 : 0.07;
       byIso.set(row.iso, step);
     });
     return byIso;
