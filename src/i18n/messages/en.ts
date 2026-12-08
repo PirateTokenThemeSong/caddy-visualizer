@@ -377,7 +377,12 @@ export const en = {
       "Addresses are stored from the moment this version reads the access log. Entries from before carry none, so the map fills up as requests arrive.",
     mapHeading: "Where requests come from",
     mapHint:
-      "One dot per country, sized by requests. Counted as one visitor per address.",
+      "One shaded country, darker for more requests. Counted as one visitor per address.",
+    zoomHint:
+      "Scroll, pinch or double-click the map to zoom; drag to move around.",
+    zoomIn: "Zoom in",
+    zoomOut: "Zoom out",
+    zoomReset: "Reset zoom",
     cityMapHeading: "Where requests come from, by city",
     cityMapHint:
       "One dot per city, sized by requests. Cities come from the local city database, never from Cloudflare's header.",

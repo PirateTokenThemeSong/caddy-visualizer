@@ -86,6 +86,10 @@ export default async function VisitorsPage({
                 rejected: row.rejected,
               }))}
               cities={report.cities}
+              zoomHint={v.zoomHint}
+              resetLabel={v.zoomReset}
+              zoomInLabel={v.zoomIn}
+              zoomOutLabel={v.zoomOut}
               note={
                 cityNote ??
                 (view === "cities" && cityPlaces === 0 ? v.cityMapEmpty : null)

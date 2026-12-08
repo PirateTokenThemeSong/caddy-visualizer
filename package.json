@@ -9,7 +9,8 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build",
-    "start": "next start"
+    "start": "next start",
+    "build-world-data": "node scripts/build-world-data.mjs"
   },
   "dependencies": {
     "bcryptjs": "3.0.3",

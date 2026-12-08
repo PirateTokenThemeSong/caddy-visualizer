@@ -381,7 +381,12 @@ export const de: Messages = {
       "Adressen werden ab dieser Version aus dem Access-Log gespeichert. Ältere Einträge enthalten keine, die Karte füllt sich also mit den eintreffenden Requests.",
     mapHeading: "Woher die Requests kommen",
     mapHint:
-      "Ein Punkt pro Land, Größe nach Requests. Gezählt wird eine Adresse als ein Besucher.",
+      "Ein eingefärbtes Land, dunkler bei mehr Requests. Gezählt wird eine Adresse als ein Besucher.",
+    zoomHint:
+      "Mit Scrollen, Pinch oder Doppelklick zoomen; zum Verschieben ziehen.",
+    zoomIn: "Vergrößern",
+    zoomOut: "Verkleinern",
+    zoomReset: "Zoom zurücksetzen",
     cityMapHeading: "Woher die Requests kommen, nach Stadt",
     cityMapHint:
       "Ein Punkt pro Stadt, Größe nach Requests. Städte stammen aus der lokalen Datenbank, nie aus Cloudflares Header.",
