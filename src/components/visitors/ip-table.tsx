@@ -58,6 +58,11 @@ export async function IpTable({ ips }: { ips: IpRow[] }) {
                   ) : (
                     <span className="text-muted-foreground">{v.unknown}</span>
                   )}
+                  {row.city ? (
+                    <span className="block text-xs text-muted-foreground">
+                      {[row.city, row.region].filter(Boolean).join(", ")}
+                    </span>
+                  ) : null}
                 </td>
                 <td className="py-2.5 pr-4 text-right">
                   {formatCount(row.requests, locale)}

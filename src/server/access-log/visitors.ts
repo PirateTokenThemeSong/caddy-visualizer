@@ -10,19 +10,19 @@ import {
   accessLogEntries,
   ENTRY_RETENTION_MS,
 } from "@/modules/access-log/schema";
-import { loadVisitors } from "@/modules/access-log/visitors";
+import { loadVisitors, type PlaceLookup } from "@/modules/access-log/visitors";
 import { knownHosts, type Range } from "@/modules/access-log/queries";
 
 import {
   geoFolder,
   geoStatus,
-  refreshGeoDatabase,
-  resolveCountries,
+  refreshGeoDatabases,
+  resolvePlaces,
 } from "./geo";
 
 /*
- * Session-checked read access for the visitors view. Countries of addresses
- * written before the GeoIP database was installed are resolved here, on the
+ * Session-checked read access for the visitors view. Places of addresses
+ * written before the GeoIP databases were installed are resolved here, on the
  * first visit: the ingestion loop cannot know about them.
  */
 
@@ -48,15 +48,18 @@ export async function loadVisitorsReport({
   const db = getDb();
   const env = getEnv();
   const folder = geoFolder(env.DATABASE_PATH, env.GEOIP_DIR);
-  const status = geoStatus(db, folder);
-  // A cold start with an empty data volume: fetch once so the page has data.
-  if (status.state === "missing" && folder !== undefined) {
-    await refreshGeoDatabase(db, folder, { log: console });
+  const city = env.GEOIP_CITY;
+  const status = geoStatus(db, folder, city);
+  // A cold start with an empty data volume: fetch the small country file now so
+  // the page has data. The city file is 59 MiB and would stall the first
+  // request, so it is only fetched by the ingestion loop in the background.
+  if (folder !== undefined && status.country.state === "missing") {
+    await refreshGeoDatabases(db, folder, { city: false, log: console });
   }
 
   const from = now.getTime() - SPANS[range];
   const windowStart = Math.max(from, now.getTime() - ENTRY_RETENTION_MS);
-  // Every address of the window, not only the new ones: `resolveCountries`
+  // Every address of the window, not only the new ones: `resolvePlaces`
   // answers the cached ones from `ip_geo` and looks up the rest.
   const addresses = db.all<{ ip: string }>(sql`
     select distinct ${accessLogEntries.clientIp} as ip
@@ -66,22 +69,22 @@ export async function loadVisitorsReport({
        ${host ? sql` and ${accessLogEntries.host} = ${host}` : sql``}
      limit ${MAX_ADDRESSES}
   `);
-  const countries = await resolveCountries(
+  const places = await resolvePlaces(
     db,
     folder,
     addresses.map((row) => row.ip),
+    { city },
   );
-
   return {
     report: loadVisitors(db, {
       range,
       from,
       to: now.getTime(),
-      countries,
+      places: places as Map<string, PlaceLookup>,
       now,
       host,
     }),
     hosts: knownHosts(db),
-    geo: geoStatus(db, folder),
+    geo: geoStatus(db, folder, city),
   };
 }

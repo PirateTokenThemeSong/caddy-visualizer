@@ -1,11 +1,13 @@
 /**
- * Screenshots of the visitors page for both designs and both themes.
+ * Screenshots of the visitors page for both designs, both themes and both
+ * groupings (countries and cities).
  *   node scripts/shoot-visitors.mjs
  */
 import { chromium } from "playwright-core";
 
 const BASE = "http://localhost:3000";
 const OUT = "docs";
+const range = process.argv[2] ?? "7d";
 
 const browser = await chromium.launch({
   executablePath: `${process.env.LOCALAPPDATA}/ms-playwright/chromium-1248/chrome-win64/chrome.exe`,
@@ -16,19 +18,37 @@ const shots = [
     file: "visitors-light.png",
     design: "schematic",
     theme: "light",
-    range: "7d",
+    view: "countries",
   },
   {
     file: "visitors-dark.png",
     design: "schematic",
     theme: "dark",
-    range: "7d",
+    view: "countries",
   },
   {
     file: "visitors-classic.png",
     design: "classic",
     theme: "light",
-    range: "7d",
+    view: "countries",
+  },
+  {
+    file: "visitors-cities-light.png",
+    design: "schematic",
+    theme: "light",
+    view: "cities",
+  },
+  {
+    file: "visitors-cities-dark.png",
+    design: "schematic",
+    theme: "dark",
+    view: "cities",
+  },
+  {
+    file: "visitors-cities-classic.png",
+    design: "classic",
+    theme: "light",
+    view: "cities",
   },
 ];
 
@@ -49,7 +69,8 @@ for (const shot of shots) {
   await page.waitForURL((url) => !url.pathname.startsWith("/login"), {
     timeout: 20_000,
   });
-  await page.goto(`${BASE}/visitors?range=${shot.range}`, {
+  const view = shot.view === "cities" ? "&view=cities" : "";
+  await page.goto(`${BASE}/visitors?range=${range}${view}`, {
     waitUntil: "networkidle",
   });
   if (shot.theme === "dark") {
@@ -59,7 +80,11 @@ for (const shot of shots) {
     await page.waitForTimeout(400);
   }
   await page.screenshot({ path: `${OUT}/${shot.file}`, fullPage: true });
-  console.log(`${shot.file} ${await page.title()}`);
+  const dots = await page.locator("svg circle").count();
+  const note = await page
+    .locator("section[aria-labelledby='visitors-map-heading'] p")
+    .allInnerTexts();
+  console.log(`${shot.file} ${await page.title()} circles=${dots}`, note);
   await context.close();
 }
 

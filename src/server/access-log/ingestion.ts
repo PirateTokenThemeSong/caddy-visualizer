@@ -3,7 +3,7 @@ import { getDb } from "@/server/db";
 import { getEnv } from "@/server/env";
 
 import { instanceLockFailure } from "../caddy/engine";
-import { geoFolder, refreshGeoDatabase, resolveCountries } from "./geo";
+import { geoFolder, refreshGeoDatabases, resolvePlaces } from "./geo";
 import { code } from "@/i18n/codes";
 
 /*
@@ -88,8 +88,10 @@ export function startIngestion(log: Pick<Console, "info" | "warn">): void {
       const env = getEnv();
       const folder = geoFolder(env.DATABASE_PATH, env.GEOIP_DIR);
       const result = await ingestOnce(db, path, new Date(), async (ips) => {
-        const countries = await resolveCountries(db, folder, ips);
-        status.resolvedIps += countries.size;
+        const places = await resolvePlaces(db, folder, ips, {
+          city: env.GEOIP_CITY,
+        });
+        status.resolvedIps += places.size;
       });
       status.state = result.state;
       status.lastStored = result.stored;
@@ -104,7 +106,10 @@ export function startIngestion(log: Pick<Console, "info" | "warn">): void {
         Date.now() - lastGeoCheck > GEO_CHECK_EVERY_MS
       ) {
         lastGeoCheck = Date.now();
-        await refreshGeoDatabase(db, folder, { log });
+        await refreshGeoDatabases(db, folder, {
+          city: env.GEOIP_CITY,
+          log,
+        });
       }
     } catch (error) {
       Object.assign(status, { message: undefined }, errorState(error));

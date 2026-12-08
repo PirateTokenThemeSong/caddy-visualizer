@@ -382,8 +382,29 @@ export const de: Messages = {
     mapHeading: "Woher die Requests kommen",
     mapHint:
       "Ein Punkt pro Land, Größe nach Requests. Gezählt wird eine Adresse als ein Besucher.",
+    cityMapHeading: "Woher die Requests kommen, nach Stadt",
+    cityMapHint:
+      "Ein Punkt pro Stadt, Größe nach Requests. Städte stammen aus der lokalen Datenbank, nie aus Cloudflares Header.",
+    cityMapEmpty:
+      "Für diesen Zeitraum ließ sich noch keine Adresse einer Stadt zuordnen. Dafür braucht es die Städtedatenbank; bereits gespeicherte Einträge behalten ihr Land.",
+    cityMapPending:
+      "Die Städtedatenbank wird geladen. Die Karte füllt sich, sobald sie auf der Platte liegt und die Adressen erneut nachgeschlagen werden.",
+    cityMapOff:
+      "Die Städtedatenbank ist abgeschaltet (GEOIP_CITY=off), es sind nur Länder bekannt.",
+    cityMapGaps: (requests: number) =>
+      `${requests} Requests kamen von Adressen ohne Stadt; gezeichnet werden nur zugeordnete Adressen.`,
     countriesHeading: "Nach Land",
     countriesEmpty: "Für diesen Zeitraum ließ sich kein Land bestimmen.",
+    citiesHeading: "Nach Stadt",
+    citiesHint: "Städte des Zeitraums, meist frequentierte zuerst.",
+    cityTableEmpty:
+      "Für diesen Zeitraum ließ sich noch keine Adresse einer Stadt zuordnen.",
+    cityTableOff:
+      "Die Städtedatenbank ist abgeschaltet (GEOIP_CITY=off), diese Ansicht bleibt daher leer.",
+    grouping: "Gruppieren nach",
+    byCountry: "Länder",
+    byCity: "Städte",
+    city: "Stadt",
     ipsHeading: "Aktivste Adressen",
     ipsHint: "Die aktivsten Adressen des Zeitraums.",
     country: "Land",
@@ -400,8 +421,14 @@ export const de: Messages = {
       `${requests} Requests von ${ips} ${ips === 1 ? "Adresse" : "Adressen"} ließen sich keinem Land zuordnen.`,
     geoReady: (build: string) =>
       `Länder aus der DB-IP-Datenbank, Stand ${build}, monatlich aktualisiert.`,
+    geoCityReady: (build: string) =>
+      `Länder und Städte aus den DB-IP-Datenbanken, Stand ${build}, monatlich aktualisiert.`,
+    geoCityPending:
+      "Länder sind bekannt; die Städtedatenbank wird noch geladen.",
+    geoCityOff:
+      "Länder sind bekannt; die Städtedatenbank ist abgeschaltet (GEOIP_CITY=off).",
     geoOff:
-      "Die Länderzuordnung ist abgeschaltet (GEOIP_DIR=none). Adressen werden weiterhin gespeichert.",
+      "Die Ortszuordnung ist abgeschaltet (GEOIP_DIR=none). Adressen werden weiterhin gespeichert.",
     geoPending:
       "Die Länderdatenbank wird geladen; Adressen werden bereits gespeichert.",
     geoFailed: (error: string) =>
@@ -411,6 +438,8 @@ export const de: Messages = {
       visitorsDetail: "Verschiedene Adressen",
       countries: "Länder",
       countriesDetail: "Mit mindestens einem Request",
+      cities: "Städte",
+      citiesDetail: "Aus der Städtedatenbank",
       requests: "Requests",
       requestsDetail: "Über Cloudflare ausgeliefert",
       rejected: "Abgelehnt",

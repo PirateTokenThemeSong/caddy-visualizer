@@ -4,11 +4,22 @@ import type { VisitorsReport } from "@/modules/access-log/visitors";
 
 /**
  * The headline numbers of the range. Addresses and countries, not requests:
- * the point of the page is how many distinct senders there are.
+ * the point of the page is how many distinct senders there are. The third
+ * tile follows the grouping: countries, or cities when that view is chosen.
  */
-export async function VisitorsTiles({ report }: { report: VisitorsReport }) {
+export async function VisitorsTiles({
+  report,
+  geo,
+}: {
+  report: VisitorsReport;
+  geo: {
+    country: { state: "off" | "missing" | "ready" };
+    city: { state: "off" | "missing" | "ready" };
+  };
+}) {
   const { locale, t } = await getI18n();
   const v = t.visitors;
+  const cityReady = geo.city.state === "ready";
   const tiles = [
     {
       label: v.tiles.visitors,
@@ -16,9 +27,12 @@ export async function VisitorsTiles({ report }: { report: VisitorsReport }) {
       detail: v.tiles.visitorsDetail,
     },
     {
-      label: v.tiles.countries,
-      value: formatCount(report.totals.countries, locale),
-      detail: v.tiles.countriesDetail,
+      label: cityReady ? v.tiles.cities : v.tiles.countries,
+      value: formatCount(
+        cityReady ? report.totals.cities : report.totals.countries,
+        locale,
+      ),
+      detail: cityReady ? v.tiles.citiesDetail : v.tiles.countriesDetail,
     },
     {
       label: v.tiles.requests,

@@ -101,10 +101,23 @@ const envSchema = z.object({
   /** Caddy's JSON access log (read-only); source of metrics and logs. */
   CADDY_ACCESS_LOG_FILE: caddyPath("/config/logs/access.log"),
   /**
-   * Folder of the GeoIP database (DB-IP country lite). Unset: `geoip/` beside
-   * the SQLite file. `none` turns the visitor-country feature off.
+   * Folder of the GeoIP databases (DB-IP country and city lite). Unset:
+   * `geoip/` beside the SQLite file. `none` turns the visitor-place feature
+   * off for both databases.
    */
   GEOIP_DIR: z.preprocess(emptyToUndefined, z.string().trim().optional()),
+  /**
+   * Download the city database as well (59 MiB compressed, 119 MiB on disk).
+   * `false` keeps country-only lookups: the Visitors page then shows the
+   * countries view and says the city view needs the database.
+   */
+  GEOIP_CITY: z.preprocess(
+    emptyToUndefined,
+    z
+      .enum(["true", "false", "off", "on"])
+      .default("true")
+      .transform((value) => value === "true" || value === "on"),
+  ),
   /**
    * Domains whose host names may resolve to private addresses (split DNS,
    * internal-only sites) for the certificate checks, e.g. `home.example.com,lan`.

@@ -39,7 +39,11 @@ Optional "Schematic" design, switched with the design toggle in Settings or the 
 - **Dashboard**: all sites Caddy currently runs, from the form or the Caddyfile.
 - **Metrics and logs**: requests, status codes, traffic and response times from Caddy's access
   log, with trends against the previous period. For load-balanced sites: measured requests per
-  upstream and Caddy's health view. No IP addresses or query strings are stored.
+  upstream and Caddy's health view. No query strings are stored.
+- **Visitors**: who calls, from which country or city, and what was rejected, on a world map.
+  Addresses come from the access log (through Cloudflare's `Cf-Connecting-Ip` where the edge is
+  in front); countries and cities from the free DB-IP lite databases, downloaded monthly into
+  the data volume. Grouped by country by default, switchable to city.
 - **Certificates**: status and expiry of the TLS certificate of every HTTPS site, with warnings
   before it expires.
 - **Built-in login** with a single admin account, or login handled by your reverse proxy
@@ -203,6 +207,11 @@ docker compose pull && docker compose up -d
   _Invalid_ unless that CA is added with `NODE_EXTRA_CA_CERTS`.
 - Forgot the password? Set a new `ADMIN_INITIAL_PASSWORD` plus `ADMIN_RESET_PASSWORD=true`,
   run `docker compose up -d`, then remove both lines.
+- Visitors needs the GeoIP databases, which the app downloads itself into the data volume
+  (`geoip/`, ~127 MB for country and city). `GEOIP_DIR=none` switches place lookup off and
+  `GEOIP_CITY=off` keeps the country database only; the city database is 59 MB compressed and
+  its first download takes a while on a slow uplink. Countries and cities never leave the host:
+  lookups run against the local files.
 
 ## License
 

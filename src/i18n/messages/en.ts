@@ -378,8 +378,28 @@ export const en = {
     mapHeading: "Where requests come from",
     mapHint:
       "One dot per country, sized by requests. Counted as one visitor per address.",
+    cityMapHeading: "Where requests come from, by city",
+    cityMapHint:
+      "One dot per city, sized by requests. Cities come from the local city database, never from Cloudflare's header.",
+    cityMapEmpty:
+      "No address of this range resolved to a city yet. Entries need the city database; the ones stored before it arrived keep their country only.",
+    cityMapPending:
+      "The city database is downloading. The map fills in as soon as it is on disk and the addresses are looked up again.",
+    cityMapOff:
+      "The city database is switched off (GEOIP_CITY=off), so only countries are known.",
+    cityMapGaps: (requests: number) =>
+      `${requests} requests came from addresses without a city; only placed addresses are drawn.`,
     countriesHeading: "By country",
     countriesEmpty: "No country could be determined for this range.",
+    citiesHeading: "By city",
+    citiesHint: "Cities of the range, most requests first.",
+    cityTableEmpty: "No address of this range resolved to a city yet.",
+    cityTableOff:
+      "The city database is switched off (GEOIP_CITY=off), so this view stays empty.",
+    grouping: "Group by",
+    byCountry: "Countries",
+    byCity: "Cities",
+    city: "City",
     ipsHeading: "Busiest addresses",
     ipsHint: "The busiest addresses of the range.",
     country: "Country",
@@ -396,8 +416,14 @@ export const en = {
       `${requests} requests from ${ips} ${ips === 1 ? "address" : "addresses"} could not be placed in a country.`,
     geoReady: (build: string) =>
       `Countries from the DB-IP database, build ${build}, refreshed monthly.`,
+    geoCityReady: (build: string) =>
+      `Countries and cities from the DB-IP databases, build ${build}, refreshed monthly.`,
+    geoCityPending:
+      "Countries are known; the city database is still downloading.",
+    geoCityOff:
+      "Countries are known; the city database is switched off (GEOIP_CITY=off).",
     geoOff:
-      "Country lookup is switched off (GEOIP_DIR=none). Addresses are still recorded.",
+      "Place lookup is switched off (GEOIP_DIR=none). Addresses are still recorded.",
     geoPending:
       "The country database is downloading; addresses are already being recorded.",
     geoFailed: (error: string) =>
@@ -407,6 +433,8 @@ export const en = {
       visitorsDetail: "Distinct addresses",
       countries: "Countries",
       countriesDetail: "With at least one request",
+      cities: "Cities",
+      citiesDetail: "From the city database",
       requests: "Requests",
       requestsDetail: "Served through Cloudflare",
       rejected: "Rejected",

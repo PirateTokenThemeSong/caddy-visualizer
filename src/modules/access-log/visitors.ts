@@ -12,9 +12,11 @@ import { countryNameOf } from "@/lib/world-map/countries";
  * visitors would hide the shape of the traffic.
  *
  * The country comes from Cloudflare's header when the line carried one, else
- * from the local GeoIP database via `ip_geo`. Entries from before the visitor
- * columns existed have no address at all, so the panel reports how much of the
- * range it could attribute instead of pretending the map is complete.
+ * from the local GeoIP database via `ip_geo`. The city only ever comes from
+ * the city database: Cloudflare's header names a country, never a place.
+ * Entries from before the visitor columns existed have no address at all, so
+ * the panel reports how much of the range it could attribute instead of
+ * pretending the map is complete.
  */
 
 const DAY = 24 * 3600_000;
@@ -23,6 +25,10 @@ const SPANS: Record<Range, number> = {
   "7d": 7 * DAY,
   "30d": 30 * DAY,
 };
+
+/** Which grouping the page shows; the data for both is always loaded. */
+export const VISITOR_VIEWS = ["countries", "cities"] as const;
+export type VisitorView = (typeof VISITOR_VIEWS)[number];
 
 export interface CountryRow {
   /** ISO 3166-1 alpha-2, or `""` for addresses whose country is unknown. */
@@ -37,10 +43,30 @@ export interface CountryRow {
   sources: ("cloudflare" | "database")[];
 }
 
+export interface CityRow {
+  /** Stable key: country, region and city name together. */
+  key: string;
+  city: string;
+  /** State, province or region; null when the database names none. */
+  region: string | null;
+  /** ISO 3166-1 alpha-2 of the city's country, `""` when unknown. */
+  country: string;
+  countryName: string;
+  requests: number;
+  ips: number;
+  rejected: number;
+  /** Centroid of the city, for the map marker; null without coordinates. */
+  latitude: number | null;
+  longitude: number | null;
+}
+
 export interface IpRow {
   ip: string;
   country: string | null;
   countryName: string | null;
+  /** City of the address, when the city database knows one. */
+  city: string | null;
+  region: string | null;
   requests: number;
   rejected: number;
   lastSeen: number;
@@ -60,12 +86,21 @@ export interface VisitorsReport {
     /** Distinct addresses. */
     ips: number;
     countries: number;
+    /** Distinct cities, only the ones with coordinates or a name. */
+    cities: number;
     rejected: number;
     /** Requests that arrived through a Cloudflare edge. */
     viaCloudflare: number;
+    /**
+     * Requests whose address has no city. Non-zero whenever the city database
+     * is off or still downloading, so the page can say why the map is sparse.
+     */
+    withoutCity: number;
   };
   /** Countries with traffic, most requests first; the unknown bucket last. */
   countries: CountryRow[];
+  /** Cities with traffic, most requests first. */
+  cities: CityRow[];
   /** Busiest addresses, most requests first. */
   ips: IpRow[];
   /** Per country, per hour (24h) or per day: requests, for the map's trend. */
@@ -86,14 +121,23 @@ interface RawHostRow {
   host: string;
 }
 
-/** Aggregates for one range; `countries` is the resolved country per address. */
+/** The place of one address, as far as the GeoIP database could tell. */
+export interface PlaceLookup {
+  country: string | null;
+  city: string | null;
+  region: string | null;
+  latitude: number | null;
+  longitude: number | null;
+}
+
+/** Aggregates for one range; `places` is the resolved place per address. */
 export function loadVisitors(
   db: Db,
   {
     range,
     from,
     to,
-    countries,
+    places,
     now = new Date(),
     host,
     limit = 25,
@@ -101,7 +145,7 @@ export function loadVisitors(
     range: Range;
     from: number;
     to: number;
-    countries: Map<string, string | null>;
+    places: Map<string, PlaceLookup>;
     now?: Date;
     host?: string;
     limit?: number;
@@ -150,17 +194,20 @@ export function loadVisitors(
   }
 
   const countryOf = (row: RawIpRow): string =>
-    row.headerCountry ?? countries.get(row.ip) ?? "";
+    row.headerCountry ?? places.get(row.ip)?.country ?? "";
   const byCountry = new Map<
     string,
     CountryRow & { cloudflare: number; database: number }
   >();
+  const byCity = new Map<string, CityRow>();
   const ips: IpRow[] = [];
   let totalIps = 0;
   let viaCloudflare = 0;
+  let withoutCity = 0;
 
   for (const row of rows) {
     const country = countryOf(row);
+    const place = places.get(row.ip);
     const fromHeader = row.headerCountry !== null;
     let entry = byCountry.get(country);
     if (!entry) {
@@ -184,11 +231,40 @@ export function loadVisitors(
     else entry.database += row.requests;
     totalIps += 1;
     if (row.viaCloudflare > 0) viaCloudflare += row.requests;
+
+    if (place?.city) {
+      const cityCountry = place.country ?? country;
+      const key = `${cityCountry}|${place.region ?? ""}|${place.city}`;
+      let city = byCity.get(key);
+      if (!city) {
+        city = {
+          key,
+          city: place.city,
+          region: place.region,
+          country: cityCountry,
+          countryName: cityCountry === "" ? "" : countryNameOf(cityCountry),
+          requests: 0,
+          ips: 0,
+          rejected: 0,
+          latitude: place.latitude,
+          longitude: place.longitude,
+        };
+        byCity.set(key, city);
+      }
+      city.requests += row.requests;
+      city.ips += 1;
+      city.rejected += row.rejected;
+    } else {
+      withoutCity += row.requests;
+    }
+
     if (ips.length < 4000 || row.requests > (ips.at(-1)?.requests ?? 0)) {
       ips.push({
         ip: row.ip,
         country: country === "" ? null : country,
         countryName: country === "" ? null : countryNameOf(country),
+        city: place?.city ?? null,
+        region: place?.region ?? null,
         requests: row.requests,
         rejected: row.rejected,
         lastSeen: row.lastSeen,
@@ -213,6 +289,13 @@ export function loadVisitors(
         a.country.localeCompare(b.country),
     );
 
+  const cityList = [...byCity.values()].sort(
+    (a, b) =>
+      b.requests - a.requests ||
+      a.city.localeCompare(b.city) ||
+      a.country.localeCompare(b.country),
+  );
+
   return {
     range,
     from: windowStart,
@@ -222,10 +305,13 @@ export function loadVisitors(
       requests: rows.reduce((sum, row) => sum + row.requests, 0),
       ips: totalIps,
       countries: countryList.filter((row) => row.country !== "").length,
+      cities: cityList.length,
       rejected: rows.reduce((sum, row) => sum + row.rejected, 0),
       viaCloudflare,
+      withoutCity,
     },
     countries: countryList,
+    cities: cityList,
     ips: ips
       .sort((a, b) => b.requests - a.requests || b.lastSeen - a.lastSeen)
       .slice(0, limit),

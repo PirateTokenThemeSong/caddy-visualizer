@@ -308,8 +308,10 @@ function commitBatch(
 }
 
 /**
- * Addresses of `entries` that no lookup has answered yet. Two statements per
- * batch instead of one per line: a scan of 1000 requests shares one address.
+ * Addresses of `entries` that no city lookup has answered yet. Two statements
+ * per batch instead of one per line: a scan of 1000 requests shares one
+ * address. Country-only answers count as unresolved so they get upgraded once
+ * the city database arrives.
  */
 function unresolvedIps(db: Db, entries: AccessLogEntry[]): string[] {
   const ips = [
@@ -322,10 +324,11 @@ function unresolvedIps(db: Db, entries: AccessLogEntry[]): string[] {
   if (ips.length === 0) return [];
   const known = new Set(
     db
-      .select({ ip: ipGeo.ip })
+      .select({ ip: ipGeo.ip, kind: ipGeo.dbKind })
       .from(ipGeo)
       .where(inArray(ipGeo.ip, ips))
       .all()
+      .filter((row) => row.kind === "city")
       .map((row) => row.ip),
   );
   return ips.filter((ip) => !known.has(ip));
