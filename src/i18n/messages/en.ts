@@ -434,7 +434,12 @@ export const en = {
     hosts: "Hosts",
     lastSeen: "Last seen",
     unknown: "Unknown",
-    viaCloudflare: "Arrived through Cloudflare",
+    proxied: "Proxied",
+    proxiedShare: (percent: string) => `${percent} proxied`,
+    proxiedSummary: (percent: string, proxied: string, total: string) =>
+      `Proxied via Cloudflare: ${percent} (${proxied} of ${total} requests)`,
+    ipProxied: (proxied: string, requests: string) =>
+      `${proxied} of ${requests} requests arrived through a Cloudflare edge`,
     identities: {
       heading: "Identities",
       hint: "Name the addresses a service calls from, so its requests are labelled in the address table. Paste addresses or ranges, point at a published txt list, or use both.",

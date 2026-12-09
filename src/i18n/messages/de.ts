@@ -439,7 +439,12 @@ export const de: Messages = {
     hosts: "Hosts",
     lastSeen: "Zuletzt",
     unknown: "Unbekannt",
-    viaCloudflare: "Über Cloudflare eingetroffen",
+    proxied: "Proxy",
+    proxiedShare: (percent: string) => `${percent} über Proxy`,
+    proxiedSummary: (percent: string, proxied: string, total: string) =>
+      `Über Cloudflare (Proxy): ${percent} (${proxied} von ${total} Requests)`,
+    ipProxied: (proxied: string, requests: string) =>
+      `${proxied} von ${requests} Requests kamen über eine Cloudflare-Edge`,
     identities: {
       heading: "Identitäten",
       hint: "Benenne die Adressen, von denen ein Dienst aufruft, damit seine Requests in der Adresstabelle gekennzeichnet sind. Adressen oder Ranges einfügen, auf eine veröffentlichte txt-Liste zeigen, oder beides.",

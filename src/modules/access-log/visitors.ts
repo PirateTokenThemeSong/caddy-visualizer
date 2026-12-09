@@ -64,6 +64,7 @@ export interface CityRow {
 /** Columns of the address table that can be ordered. */
 export const IP_SORTS = [
   "requests",
+  "proxied",
   "rejected",
   "lastSeen",
   "address",
@@ -158,7 +159,8 @@ export interface IpRow {
   rejected: number;
   lastSeen: number;
   hosts: string[];
-  viaCloudflare: boolean;
+  /** Requests of this address that arrived through a proxy edge. */
+  proxied: number;
   /** Identities whose ranges hold this address, in configuration order. */
   identities: { id: number; name: string }[];
 }
@@ -333,7 +335,9 @@ export function loadVisitors(
     if (fromHeader) entry.cloudflare += row.requests;
     else entry.database += row.requests;
     totalIps += 1;
-    if (row.viaCloudflare > 0) viaCloudflare += row.requests;
+    // Counted per request, not per address: an address can be both proxied
+    // (a link preview through the edge) and direct.
+    viaCloudflare += row.viaCloudflare ?? 0;
 
     if (place?.city) {
       const cityCountry = place.country ?? country;
@@ -381,9 +385,9 @@ export function loadVisitors(
       city: place?.city ?? null,
       region: place?.region ?? null,
       requests: row.requests,
+      proxied: row.viaCloudflare ?? 0,
       rejected: row.rejected,
       lastSeen: row.lastSeen,
-      viaCloudflare: row.viaCloudflare > 0,
       identities: labels,
       haystack: [
         row.ip,
@@ -556,6 +560,16 @@ function sortCandidates(rows: IpCandidate[], query: IpQuery): IpCandidate[] {
           b.requests - a.requests ||
           byAddress(a, b)
         );
+      case "proxied": {
+        // The column shows a share, so order by share; a busy address with the
+        // same share still comes first.
+        const share = (row: IpCandidate) => row.proxied / row.requests;
+        return (
+          sign * (share(a) - share(b)) ||
+          b.requests - a.requests ||
+          byAddress(a, b)
+        );
+      }
       case "rejected":
         return sign * (a.rejected - b.rejected) || byAddress(a, b);
       case "lastSeen":

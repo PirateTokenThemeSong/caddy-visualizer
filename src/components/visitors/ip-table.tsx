@@ -4,7 +4,7 @@ import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { getI18n } from "@/i18n/server";
-import { formatCount, formatLogTime } from "@/lib/format";
+import { formatCount, formatLogTime, formatPercent } from "@/lib/format";
 import { countryFlagOf } from "@/lib/world-map/countries";
 import type { Range } from "@/modules/access-log/queries";
 import {
@@ -26,6 +26,7 @@ export async function IpTable({
   ips,
   total,
   all,
+  proxied,
   query,
   range,
   view,
@@ -36,6 +37,8 @@ export async function IpTable({
   total: number;
   /** Distinct addresses of the range, for the "of N" part. */
   all: number;
+  /** Requests that arrived through a proxy edge, and all requests. */
+  proxied: { requests: number; total: number };
   query: IpQuery;
   range: Range;
   view: VisitorView;
@@ -71,6 +74,13 @@ export async function IpTable({
         </h2>
         <p className="text-xs text-muted-foreground">{v.ipsHint}</p>
       </div>
+      <p className="text-xs text-muted-foreground">
+        {v.proxiedSummary(
+          formatPercent(proxied.requests, proxied.total, locale),
+          formatCount(proxied.requests, locale),
+          formatCount(proxied.total, locale),
+        )}
+      </p>
       <form
         method="get"
         action="/visitors"
@@ -147,6 +157,14 @@ export async function IpTable({
                   align="right"
                 />
                 <SortableHeader
+                  label={v.proxied}
+                  sort="proxied"
+                  query={query}
+                  href={href}
+                  sortBy={v.ipsSortBy}
+                  align="right"
+                />
+                <SortableHeader
                   label={v.rejected}
                   sort="rejected"
                   query={query}
@@ -173,14 +191,6 @@ export async function IpTable({
                 <tr key={row.ip} className="border-t border-border/70">
                   <td className="mono py-2.5 pr-4 whitespace-nowrap">
                     {row.ip}
-                    {row.viaCloudflare ? (
-                      <span
-                        className="ml-2 text-xs text-muted-foreground"
-                        title={v.viaCloudflare}
-                      >
-                        CF
-                      </span>
-                    ) : null}
                     {row.identities.length > 0 ? (
                       <span className="mt-1 flex flex-wrap gap-1 font-sans">
                         {row.identities.map((identity) => (
@@ -225,6 +235,28 @@ export async function IpTable({
                   </td>
                   <td className="py-2.5 pr-4 text-right">
                     {formatCount(row.requests, locale)}
+                  </td>
+                  <td className="py-2.5 pr-4 text-right tabular-nums">
+                    {row.proxied > 0 ? (
+                      <span
+                        title={v.ipProxied(
+                          formatCount(row.proxied, locale),
+                          formatCount(row.requests, locale),
+                        )}
+                      >
+                        {formatPercent(row.proxied, row.requests, locale)}
+                      </span>
+                    ) : (
+                      <span
+                        className="text-muted-foreground"
+                        title={v.ipProxied(
+                          formatCount(0, locale),
+                          formatCount(row.requests, locale),
+                        )}
+                      >
+                        —
+                      </span>
+                    )}
                   </td>
                   <td className="hidden py-2.5 pr-4 text-right sm:table-cell">
                     <span

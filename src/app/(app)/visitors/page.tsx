@@ -123,6 +123,10 @@ export default async function VisitorsPage({
             ips={report.ips}
             total={report.ipsTotal}
             all={report.totals.ips}
+            proxied={{
+              requests: report.totals.viaCloudflare,
+              total: report.totals.requests,
+            }}
             query={report.ipsQuery}
             range={range}
             view={view}

@@ -37,10 +37,12 @@ export async function VisitorsTiles({
     {
       label: v.tiles.requests,
       value: formatCount(report.totals.requests, locale),
-      detail: formatPercent(
-        report.totals.viaCloudflare,
-        report.totals.requests,
-        locale,
+      detail: v.proxiedShare(
+        formatPercent(
+          report.totals.viaCloudflare,
+          report.totals.requests,
+          locale,
+        ),
       ),
     },
     {
