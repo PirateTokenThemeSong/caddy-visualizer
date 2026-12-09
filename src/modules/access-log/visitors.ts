@@ -2,6 +2,7 @@ import { sql } from "drizzle-orm";
 
 import type { Db } from "@/server/db/client";
 
+import { addressOf, type RangeMatcher } from "./identity";
 import { type Range } from "./queries";
 import { accessLogEntries, ENTRY_RETENTION_MS } from "./schema";
 import { countryNameOf } from "@/lib/world-map/countries";
@@ -60,6 +61,24 @@ export interface CityRow {
   longitude: number | null;
 }
 
+/** One configured identity, ready to label addresses. */
+export interface IdentityMatch {
+  id: number;
+  name: string;
+  matcher: RangeMatcher;
+}
+
+/** A configured identity and what the range's visitors did under it. */
+export interface IdentitySummary {
+  id: number;
+  name: string;
+  /** Ranges the identity holds, manual and fetched together. */
+  ranges: number;
+  requests: number;
+  ips: number;
+  rejected: number;
+}
+
 export interface IpRow {
   ip: string;
   country: string | null;
@@ -72,6 +91,8 @@ export interface IpRow {
   lastSeen: number;
   hosts: string[];
   viaCloudflare: boolean;
+  /** Identities whose ranges hold this address, in configuration order. */
+  identities: { id: number; name: string }[];
 }
 
 export interface VisitorsReport {
@@ -103,6 +124,8 @@ export interface VisitorsReport {
   cities: CityRow[];
   /** Busiest addresses, most requests first. */
   ips: IpRow[];
+  /** Every configured identity with its share of the range, most first. */
+  identities: IdentitySummary[];
   /** Per country, per hour (24h) or per day: requests, for the map's trend. */
   series: { label: string; byCountry: Record<string, number> }[];
 }
@@ -141,6 +164,7 @@ export function loadVisitors(
     now = new Date(),
     host,
     limit = 25,
+    identities = [],
   }: {
     range: Range;
     from: number;
@@ -149,6 +173,8 @@ export function loadVisitors(
     now?: Date;
     host?: string;
     limit?: number;
+    /** Label sources; empty when none is configured. */
+    identities?: IdentityMatch[];
   },
 ): VisitorsReport {
   const windowStart = Math.max(from, now.getTime() - ENTRY_RETENTION_MS);
@@ -201,6 +227,19 @@ export function loadVisitors(
   >();
   const byCity = new Map<string, CityRow>();
   const ips: IpRow[] = [];
+  const byIdentity = new Map<number, IdentitySummary>(
+    identities.map((identity) => [
+      identity.id,
+      {
+        id: identity.id,
+        name: identity.name,
+        ranges: identity.matcher.count,
+        requests: 0,
+        ips: 0,
+        rejected: 0,
+      },
+    ]),
+  );
   let totalIps = 0;
   let viaCloudflare = 0;
   let withoutCity = 0;
@@ -258,6 +297,19 @@ export function loadVisitors(
       withoutCity += row.requests;
     }
 
+    const address = identities.length > 0 ? addressOf(row.ip) : null;
+    const labels: { id: number; name: string }[] = [];
+    for (const identity of identities) {
+      if (!identity.matcher.matches(address)) continue;
+      labels.push({ id: identity.id, name: identity.name });
+      const summary = byIdentity.get(identity.id);
+      if (summary) {
+        summary.requests += row.requests;
+        summary.ips += 1;
+        summary.rejected += row.rejected;
+      }
+    }
+
     if (ips.length < 4000 || row.requests > (ips.at(-1)?.requests ?? 0)) {
       ips.push({
         ip: row.ip,
@@ -270,6 +322,7 @@ export function loadVisitors(
         lastSeen: row.lastSeen,
         hosts: hostsByIp.get(row.ip) ?? [],
         viaCloudflare: row.viaCloudflare > 0,
+        identities: labels,
       });
     }
   }
@@ -315,6 +368,12 @@ export function loadVisitors(
     ips: ips
       .sort((a, b) => b.requests - a.requests || b.lastSeen - a.lastSeen)
       .slice(0, limit),
+    identities: [...byIdentity.values()].sort(
+      (a, b) =>
+        b.requests - a.requests ||
+        b.ips - a.ips ||
+        a.name.localeCompare(b.name),
+    ),
     series: seriesOf(db, {
       from: windowStart,
       to,

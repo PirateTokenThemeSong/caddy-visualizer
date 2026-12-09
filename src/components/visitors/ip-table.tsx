@@ -1,3 +1,4 @@
+import { Badge } from "@/components/ui/badge";
 import { getI18n } from "@/i18n/server";
 import { formatCount, formatLogTime } from "@/lib/format";
 import type { IpRow } from "@/modules/access-log/visitors";
@@ -44,6 +45,19 @@ export async function IpTable({ ips }: { ips: IpRow[] }) {
                       title={v.viaCloudflare}
                     >
                       CF
+                    </span>
+                  ) : null}
+                  {row.identities.length > 0 ? (
+                    <span className="mt-1 flex flex-wrap gap-1 font-sans">
+                      {row.identities.map((identity) => (
+                        <Badge
+                          key={identity.id}
+                          variant="outline"
+                          className="h-5 px-1.5 text-[0.6875rem]"
+                        >
+                          {identity.name}
+                        </Badge>
+                      ))}
                     </span>
                   ) : null}
                 </td>

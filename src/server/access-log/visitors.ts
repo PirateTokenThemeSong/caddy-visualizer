@@ -2,6 +2,7 @@ import "server-only";
 
 import { sql } from "drizzle-orm";
 
+import type { Locale } from "@/i18n/locales";
 import { requireAccess } from "@/server/auth/session";
 import { getDb } from "@/server/db";
 import { getEnv } from "@/server/env";
@@ -19,6 +20,7 @@ import {
   refreshGeoDatabases,
   resolvePlaces,
 } from "./geo";
+import { matcherFor, refreshedIdentities, toIdentityView } from "./identities";
 
 /*
  * Session-checked read access for the visitors view. Places of addresses
@@ -38,10 +40,13 @@ const SPANS: Record<Range, number> = {
 export async function loadVisitorsReport({
   range,
   host,
+  locale,
   now = new Date(),
 }: {
   range: Range;
   host?: string;
+  /** Locale of the page, for the panel's fetch times. */
+  locale: Locale;
   now?: Date;
 }) {
   await requireAccess();
@@ -57,6 +62,9 @@ export async function loadVisitorsReport({
     await refreshGeoDatabases(db, folder, { city: false, log: console });
   }
 
+  // Lists a service publishes are fetched again when old; the page shows the
+  // addresses labelled with whatever is on disk, fetching never blocks a page.
+  const identityRecords = await refreshedIdentities(db, { log: console });
   const from = now.getTime() - SPANS[range];
   const windowStart = Math.max(from, now.getTime() - ENTRY_RETENTION_MS);
   // Every address of the window, not only the new ones: `resolvePlaces`
@@ -75,16 +83,29 @@ export async function loadVisitorsReport({
     addresses.map((row) => row.ip),
     { city },
   );
+  const report = loadVisitors(db, {
+    range,
+    from,
+    to: now.getTime(),
+    places: places as Map<string, PlaceLookup>,
+    now,
+    host,
+    identities: identityRecords.map(matcherFor),
+  });
+  const measured = new Map(report.identities.map((row) => [row.id, row]));
   return {
-    report: loadVisitors(db, {
-      range,
-      from,
-      to: now.getTime(),
-      places: places as Map<string, PlaceLookup>,
-      now,
-      host,
-    }),
+    report,
     hosts: knownHosts(db),
     geo: geoStatus(db, folder, city),
+    identities: identityRecords.map((record) =>
+      toIdentityView(
+        record,
+        {
+          requests: measured.get(record.id)?.requests ?? 0,
+          ips: measured.get(record.id)?.ips ?? 0,
+        },
+        locale,
+      ),
+    ),
   };
 }

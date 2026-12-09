@@ -417,6 +417,53 @@ export const en = {
     lastSeen: "Last seen",
     unknown: "Unknown",
     viaCloudflare: "Arrived through Cloudflare",
+    identities: {
+      heading: "Identities",
+      hint: "Name the addresses a service calls from, so its requests are labelled in the address table. Paste addresses or ranges, point at a published txt list, or use both.",
+      footnote:
+        "A list fetched from a URL is refreshed once a day; a failed fetch keeps the last list. Addresses are matched against the ranges of every identity.",
+      empty:
+        "No identities yet. Add Discord's, wsrv.nl's or Cloudflare's list below.",
+      add: "Add identity",
+      edit: "Edit",
+      save: "Save",
+      saving: "Saving…",
+      cancel: "Cancel",
+      remove: "Delete",
+      removeConfirmTitle: (name: string) => `Delete “${name}”?`,
+      removeConfirm:
+        "Visitors keep their addresses and countries; only the label disappears.",
+      deleteFailed: "The identity could not be deleted.",
+      refresh: "Fetch list",
+      refreshed: "The list was fetched again.",
+      name: "Name",
+      namePlaceholder: "Discord",
+      nameRequired: "Give the identity a name.",
+      nameTooLong: (max: number) =>
+        `The name may hold at most ${max} characters.`,
+      ranges: "Addresses and ranges",
+      rangesPlaceholder: "104.196.222.45/32\n2a01:4f8::/32",
+      rangesHint:
+        "One address or CIDR per line; commas and # comments work too. IPv4 and IPv6.",
+      invalidRanges: (tokens: string) => `Not an address or a CIDR: ${tokens}`,
+      rangesTooMany: (kept: number) =>
+        `Too many ranges; only the first ${kept} were kept.`,
+      sourceUrl: "txt list (optional)",
+      sourceUrlHint:
+        "A plain-text list of addresses, e.g. the ips.txt a service publishes.",
+      urlInvalid: "The list URL must start with http:// or https://.",
+      needSource: "Add at least one address or a list URL.",
+      saved: (name: string) => `“${name}” saved.`,
+      notFound: "The identity no longer exists.",
+      deleted: "The identity was deleted.",
+      rangeCounts: (manual: number, remote: number) =>
+        `${plural(manual, "range", "ranges")} typed${remote > 0 ? ` · ${plural(remote, "range", "ranges")} fetched` : ""}`,
+      matched: (requests: string, count: number) =>
+        `${requests} requests from ${plural(count, "address", "addresses")}`,
+      fetchedAt: (when: string) => `List fetched ${when}.`,
+      neverFetched: "The list was not fetched yet.",
+      fetchFailed: (error: string) => `The last fetch failed: ${error}`,
+    },
     unknownCountries: (requests: string, ips: number) =>
       `${requests} requests from ${ips} ${ips === 1 ? "address" : "addresses"} could not be placed in a country.`,
     geoReady: (build: string) =>

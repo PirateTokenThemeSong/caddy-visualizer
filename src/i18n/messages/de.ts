@@ -422,6 +422,53 @@ export const de: Messages = {
     lastSeen: "Zuletzt",
     unknown: "Unbekannt",
     viaCloudflare: "Über Cloudflare eingetroffen",
+    identities: {
+      heading: "Identitäten",
+      hint: "Benenne die Adressen, von denen ein Dienst aufruft, damit seine Requests in der Adresstabelle gekennzeichnet sind. Adressen oder Ranges einfügen, auf eine veröffentlichte txt-Liste zeigen, oder beides.",
+      footnote:
+        "Eine über eine URL geholte Liste wird einmal täglich erneuert; ein fehlgeschlagener Abruf behält die letzte Liste. Adressen werden gegen die Ranges jeder Identität geprüft.",
+      empty:
+        "Noch keine Identität. Trage unten die Liste von Discord, wsrv.nl oder Cloudflare ein.",
+      add: "Identität anlegen",
+      edit: "Bearbeiten",
+      save: "Speichern",
+      saving: "Speichern…",
+      cancel: "Abbrechen",
+      remove: "Löschen",
+      removeConfirmTitle: (name: string) => `„${name}“ löschen?`,
+      removeConfirm:
+        "Besucher behalten Adresse und Land; nur die Kennzeichnung verschwindet.",
+      deleteFailed: "Die Identität konnte nicht gelöscht werden.",
+      refresh: "Liste holen",
+      refreshed: "Die Liste wurde erneut geholt.",
+      name: "Name",
+      namePlaceholder: "Discord",
+      nameRequired: "Gib der Identität einen Namen.",
+      nameTooLong: (max: number) =>
+        `Der Name darf höchstens ${max} Zeichen lang sein.`,
+      ranges: "Adressen und Ranges",
+      rangesPlaceholder: "104.196.222.45/32\n2a01:4f8::/32",
+      rangesHint:
+        "Eine Adresse oder CIDR pro Zeile; Kommas und #-Kommentare gehen auch. IPv4 und IPv6.",
+      invalidRanges: (tokens: string) => `Weder Adresse noch CIDR: ${tokens}`,
+      rangesTooMany: (kept: number) =>
+        `Zu viele Ranges; nur die ersten ${kept} wurden übernommen.`,
+      sourceUrl: "txt-Liste (optional)",
+      sourceUrlHint:
+        "Eine reine Textliste von Adressen, etwa die ips.txt eines Dienstes.",
+      urlInvalid: "Die Listen-URL muss mit http:// oder https:// beginnen.",
+      needSource: "Trage mindestens eine Adresse oder eine Listen-URL ein.",
+      saved: (name: string) => `„${name}“ gespeichert.`,
+      notFound: "Die Identität existiert nicht mehr.",
+      deleted: "Die Identität wurde gelöscht.",
+      rangeCounts: (manual: number, remote: number) =>
+        `${plural(manual, "Range", "Ranges")} eingetragen${remote > 0 ? ` · ${remote} geholt` : ""}`,
+      matched: (requests: string, count: number) =>
+        `${requests} Requests von ${plural(count, "Adresse", "Adressen")}`,
+      fetchedAt: (when: string) => `Liste geholt: ${when}.`,
+      neverFetched: "Die Liste wurde noch nicht geholt.",
+      fetchFailed: (error: string) => `Der letzte Abruf schlug fehl: ${error}`,
+    },
     unknownCountries: (requests: string, ips: number) =>
       `${requests} Requests von ${ips} ${ips === 1 ? "Adresse" : "Adressen"} ließen sich keinem Land zuordnen.`,
     geoReady: (build: string) =>

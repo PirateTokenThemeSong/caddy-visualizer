@@ -44,7 +44,9 @@ Optional "Schematic" design, switched with the design toggle in Settings or the 
   Addresses come from the access log (through Cloudflare's `Cf-Connecting-Ip` where the edge is
   in front); countries and cities from the free DB-IP lite databases, downloaded monthly into
   the data volume. Every state is outlined, the ones with traffic are shaded; grouped by country
-  by default and switchable to city dots. The map zooms and pans.
+  by default and switchable to city dots. The map zooms and pans. Identities name the
+  addresses a service calls from (Discord's crawler, an image proxy), either pasted as ranges
+  or fetched daily from the txt list the service publishes, so those requests are labelled.
 - **Certificates**: status and expiry of the TLS certificate of every HTTPS site, with warnings
   before it expires.
 - **Built-in login** with a single admin account, or login handled by your reverse proxy

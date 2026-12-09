@@ -2,6 +2,7 @@ import { Globe2 } from "lucide-react";
 import type { Metadata } from "next";
 
 import { EmptyState } from "@/components/empty-state";
+import { IdentitiesPanel } from "@/components/visitors/identities-panel";
 import { VisitorsFilters } from "@/components/visitors/visitors-filters";
 import { VisitorsTiles } from "@/components/visitors/visitors-tiles";
 import { CityTable } from "@/components/visitors/city-table";
@@ -28,10 +29,12 @@ export default async function VisitorsPage({
     ("countries" as VisitorView);
   const host =
     typeof params.host === "string" ? normalizeHost(params.host) : null;
-  const [{ report, hosts, geo }, { t }] = await Promise.all([
-    loadVisitorsReport({ range, host: host ?? undefined }),
-    getI18n(),
-  ]);
+  const { locale, t } = await getI18n();
+  const { report, hosts, geo, identities } = await loadVisitorsReport({
+    range,
+    host: host ?? undefined,
+    locale,
+  });
   const v = t.visitors;
   const cityPlaces = report.cities.filter(
     (row) => row.latitude !== null && row.longitude !== null,
@@ -111,6 +114,7 @@ export default async function VisitorsPage({
           <IpTable ips={report.ips} />
         </>
       )}
+      <IdentitiesPanel items={identities} />
     </div>
   );
 }
