@@ -1,4 +1,4 @@
-import { sql } from "drizzle-orm";
+import { and, desc, eq, gte, inArray, lte, sql } from "drizzle-orm";
 
 import type { Db } from "@/server/db/client";
 
@@ -59,6 +59,74 @@ export interface CityRow {
   /** Centroid of the city, for the map marker; null without coordinates. */
   latitude: number | null;
   longitude: number | null;
+}
+
+/** Columns of the address table that can be ordered. */
+export const IP_SORTS = [
+  "requests",
+  "rejected",
+  "lastSeen",
+  "address",
+  "country",
+] as const;
+export type IpSort = (typeof IP_SORTS)[number];
+export type SortDirection = "asc" | "desc";
+
+/** One page of the address table: the filter, the order and where we are. */
+export interface IpQuery {
+  /** 1-based; clamped to the last page when the URL asks for too much. */
+  page: number;
+  pageSize: number;
+  sort: IpSort;
+  direction: SortDirection;
+  /** Free text over address, country, city and identity names. */
+  search: string;
+}
+
+/** A page of addresses is a screenful; more would only hide the sort control. */
+export const IP_PAGE_SIZE = 50;
+const MAX_IP_PAGE_SIZE = 200;
+const MAX_SEARCH = 120;
+
+/** Numbers read best biggest-first, names A–Z. */
+export function defaultDirection(sort: IpSort): SortDirection {
+  return sort === "address" || sort === "country" ? "asc" : "desc";
+}
+
+/**
+ * Normalizes what the URL carried. Everything is optional and anything
+ * unreadable falls back to the default, so a hand-edited query string can
+ * never break the page.
+ */
+export interface IpQueryInput {
+  page?: unknown;
+  pageSize?: unknown;
+  sort?: unknown;
+  direction?: unknown;
+  search?: unknown;
+}
+
+export function normalizeIpQuery(input: IpQueryInput = {}): IpQuery {
+  const page = Number(input.page);
+  const pageSize = Number(input.pageSize);
+  const sort = IP_SORTS.find((value) => value === input.sort) ?? "requests";
+  const direction =
+    input.direction === "asc" || input.direction === "desc"
+      ? input.direction
+      : defaultDirection(sort);
+  return {
+    page: Number.isInteger(page) && page > 0 ? page : 1,
+    pageSize:
+      Number.isInteger(pageSize) && pageSize > 0
+        ? Math.min(pageSize, MAX_IP_PAGE_SIZE)
+        : IP_PAGE_SIZE,
+    sort,
+    direction,
+    search:
+      typeof input.search === "string"
+        ? input.search.trim().slice(0, MAX_SEARCH)
+        : "",
+  };
 }
 
 /** One configured identity, ready to label addresses. */
@@ -122,8 +190,12 @@ export interface VisitorsReport {
   countries: CountryRow[];
   /** Cities with traffic, most requests first. */
   cities: CityRow[];
-  /** Busiest addresses, most requests first. */
+  /** One page of the address table, in the requested order. */
   ips: IpRow[];
+  /** Addresses that match the filter, across all pages. */
+  ipsTotal: number;
+  /** The query the page actually used, page number included. */
+  ipsQuery: IpQuery;
   /** Every configured identity with its share of the range, most first. */
   identities: IdentitySummary[];
   /** Per country, per hour (24h) or per day: requests, for the map's trend. */
@@ -142,6 +214,12 @@ interface RawIpRow {
 interface RawHostRow {
   ip: string;
   host: string;
+}
+
+/** One address before the page is picked: what the table filters and sorts. */
+interface IpCandidate extends Omit<IpRow, "hosts"> {
+  /** Lower-cased address, place and identity names, for the free-text filter. */
+  haystack: string;
 }
 
 /** The place of one address, as far as the GeoIP database could tell. */
@@ -163,7 +241,7 @@ export function loadVisitors(
     places,
     now = new Date(),
     host,
-    limit = 25,
+    ips,
     identities = [],
   }: {
     range: Range;
@@ -172,7 +250,8 @@ export function loadVisitors(
     places: Map<string, PlaceLookup>;
     now?: Date;
     host?: string;
-    limit?: number;
+    /** Filter, order and page of the address table. */
+    ips?: IpQueryInput;
     /** Label sources; empty when none is configured. */
     identities?: IdentityMatch[];
   },
@@ -203,22 +282,6 @@ export function loadVisitors(
          and ${accessLogEntries.ts} <= ${to}${hostFilter}
     `)[0]?.count ?? 0;
 
-  const hostsByIp = new Map<string, string[]>();
-  for (const row of db.all<RawHostRow>(sql`
-    select ${accessLogEntries.clientIp} as ip, ${accessLogEntries.host} as host,
-           count(*) as requests
-      from ${accessLogEntries}
-     where ${accessLogEntries.clientIp} is not null
-       and ${accessLogEntries.ts} >= ${windowStart}
-       and ${accessLogEntries.ts} <= ${to}${hostFilter}
-     group by ${accessLogEntries.clientIp}, ${accessLogEntries.host}
-     order by requests desc
-  `)) {
-    const list = hostsByIp.get(row.ip) ?? [];
-    if (list.length < 3) list.push(row.host);
-    hostsByIp.set(row.ip, list);
-  }
-
   const countryOf = (row: RawIpRow): string =>
     row.headerCountry ?? places.get(row.ip)?.country ?? "";
   const byCountry = new Map<
@@ -226,7 +289,8 @@ export function loadVisitors(
     CountryRow & { cloudflare: number; database: number }
   >();
   const byCity = new Map<string, CityRow>();
-  const ips: IpRow[] = [];
+  /** Every address of the window, before the table's filter and page. */
+  const candidates: IpCandidate[] = [];
   const byIdentity = new Map<number, IdentitySummary>(
     identities.map((identity) => [
       identity.id,
@@ -310,22 +374,49 @@ export function loadVisitors(
       }
     }
 
-    if (ips.length < 4000 || row.requests > (ips.at(-1)?.requests ?? 0)) {
-      ips.push({
-        ip: row.ip,
-        country: country === "" ? null : country,
-        countryName: country === "" ? null : countryNameOf(country),
-        city: place?.city ?? null,
-        region: place?.region ?? null,
-        requests: row.requests,
-        rejected: row.rejected,
-        lastSeen: row.lastSeen,
-        hosts: hostsByIp.get(row.ip) ?? [],
-        viaCloudflare: row.viaCloudflare > 0,
-        identities: labels,
-      });
-    }
+    candidates.push({
+      ip: row.ip,
+      country: country === "" ? null : country,
+      countryName: country === "" ? null : countryNameOf(country),
+      city: place?.city ?? null,
+      region: place?.region ?? null,
+      requests: row.requests,
+      rejected: row.rejected,
+      lastSeen: row.lastSeen,
+      viaCloudflare: row.viaCloudflare > 0,
+      identities: labels,
+      haystack: [
+        row.ip,
+        country,
+        country === "" ? "" : countryNameOf(country),
+        place?.city ?? "",
+        place?.region ?? "",
+        ...labels.map((label) => label.name),
+      ]
+        .join(" ")
+        .toLowerCase(),
+    });
   }
+
+  // The table's view: filter, order, then only the page's hosts are read.
+  const ipsQuery = normalizeIpQuery(ips);
+  const needle = ipsQuery.search.toLowerCase();
+  const matching =
+    needle === ""
+      ? candidates
+      : candidates.filter((candidate) => candidate.haystack.includes(needle));
+  const ordered = sortCandidates(matching, ipsQuery);
+  const pageCount = Math.max(1, Math.ceil(ordered.length / ipsQuery.pageSize));
+  const page = Math.min(ipsQuery.page, pageCount);
+  const pageCandidates = ordered.slice(
+    (page - 1) * ipsQuery.pageSize,
+    page * ipsQuery.pageSize,
+  );
+  const hostsByIp = readHosts(
+    db,
+    pageCandidates.map((candidate) => candidate.ip),
+    { windowStart, to, host },
+  );
 
   const countryList = [...byCountry.values()]
     .map(({ cloudflare, database, ...row }) => ({
@@ -365,9 +456,12 @@ export function loadVisitors(
     },
     countries: countryList,
     cities: cityList,
-    ips: ips
-      .sort((a, b) => b.requests - a.requests || b.lastSeen - a.lastSeen)
-      .slice(0, limit),
+    ips: pageCandidates.map(({ haystack: _haystack, ...row }) => ({
+      ...row,
+      hosts: hostsByIp.get(row.ip) ?? [],
+    })),
+    ipsTotal: matching.length,
+    ipsQuery: { ...ipsQuery, page },
     identities: [...byIdentity.values()].sort(
       (a, b) =>
         b.requests - a.requests ||
@@ -383,6 +477,94 @@ export function loadVisitors(
       rows,
     }),
   };
+}
+
+/** Hosts of the addresses on the page: three at most, busiest first. */
+function readHosts(
+  db: Db,
+  addresses: string[],
+  { windowStart, to, host }: { windowStart: number; to: number; host?: string },
+): Map<string, string[]> {
+  const hostsByIp = new Map<string, string[]>();
+  if (addresses.length === 0) return hostsByIp;
+  const rows = db
+    .select({
+      ip: accessLogEntries.clientIp,
+      host: accessLogEntries.host,
+      requests: sql<number>`count(*)`,
+    })
+    .from(accessLogEntries)
+    .where(
+      and(
+        inArray(accessLogEntries.clientIp, addresses),
+        gte(accessLogEntries.ts, windowStart),
+        lte(accessLogEntries.ts, to),
+        host ? eq(accessLogEntries.host, host) : undefined,
+      ),
+    )
+    .groupBy(accessLogEntries.clientIp, accessLogEntries.host)
+    .orderBy(desc(sql`count(*)`))
+    .all();
+  for (const row of rows) {
+    if (row.ip === null) continue;
+    const list = hostsByIp.get(row.ip) ?? [];
+    if (list.length < 3) list.push(row.host);
+    hostsByIp.set(row.ip, list);
+  }
+  return hostsByIp;
+}
+
+/** Parsed addresses, so a sort over 20k rows parses each one once. */
+type AddressParser = (ip: string) => ReturnType<typeof addressOf>;
+
+/**
+ * IPv4 orders by octet, IPv6 by value; two addresses of different families
+ * are grouped rather than interleaved. Anything unparsable falls back to text.
+ */
+function compareAddresses(
+  a: string,
+  b: string,
+  parse: AddressParser = addressOf,
+): number {
+  const left = parse(a);
+  const right = parse(b);
+  if (left?.family === 4 && right?.family === 4)
+    return left.value - right.value;
+  if (left?.family === 6 && right?.family === 6) {
+    return left.value < right.value ? -1 : left.value > right.value ? 1 : 0;
+  }
+  if (left !== null && right !== null) return left.family - right.family;
+  return a.localeCompare(b);
+}
+
+function sortCandidates(rows: IpCandidate[], query: IpQuery): IpCandidate[] {
+  const sign = query.direction === "asc" ? 1 : -1;
+  const parsed = new Map<string, ReturnType<typeof addressOf>>();
+  const parse: AddressParser = (ip) => {
+    if (!parsed.has(ip)) parsed.set(ip, addressOf(ip));
+    return parsed.get(ip) ?? null;
+  };
+  const byAddress = (a: IpCandidate, b: IpCandidate) =>
+    compareAddresses(a.ip, b.ip, parse);
+  const compare = (a: IpCandidate, b: IpCandidate): number => {
+    switch (query.sort) {
+      case "address":
+        return sign * byAddress(a, b);
+      case "country":
+        return (
+          sign * (a.countryName ?? "").localeCompare(b.countryName ?? "") ||
+          b.requests - a.requests ||
+          byAddress(a, b)
+        );
+      case "rejected":
+        return sign * (a.rejected - b.rejected) || byAddress(a, b);
+      case "lastSeen":
+        return sign * (a.lastSeen - b.lastSeen) || byAddress(a, b);
+      default:
+        return sign * (a.requests - b.requests) || byAddress(a, b);
+    }
+  };
+  return [...rows].sort(compare);
 }
 
 /** Requests per country in each bucket of the range, for the map's sparkline. */

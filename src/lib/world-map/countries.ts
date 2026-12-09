@@ -29,3 +29,18 @@ export function centroidOf(code: string): [number, number] | null {
 
 /** Every country the map can draw a marker for. */
 export const knownCountries = NAMES;
+
+/**
+ * Regional-indicator flag of an ISO 3166-1 alpha-2 code, e.g. `IT` → 🇮🇹.
+ * Emoji rather than image assets: the browser already has the font, the
+ * table stays one request, and copy-paste keeps the country. `""` for
+ * anything that is not a two-letter code (including the unknown bucket).
+ */
+export function countryFlagOf(code: string): string {
+  if (!/^[A-Za-z]{2}$/.test(code)) return "";
+  return String.fromCodePoint(
+    ...[...code.toUpperCase()].map(
+      (letter) => 0x1f1e6 + letter.charCodeAt(0) - "A".charCodeAt(0),
+    ),
+  );
+}

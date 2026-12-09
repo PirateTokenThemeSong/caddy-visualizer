@@ -10,7 +10,14 @@ import {
   useState,
 } from "react";
 
-import { centroidOf, countryNameOf, SHAPES } from "@/lib/world-map/countries";
+import { useI18n } from "@/i18n/client";
+import { formatCount } from "@/lib/format";
+import {
+  centroidOf,
+  countryFlagOf,
+  countryNameOf,
+  SHAPES,
+} from "@/lib/world-map/countries";
 import { cn } from "@/lib/utils";
 
 /**
@@ -41,7 +48,11 @@ const SHAPE_BY_ISO = new Map(SHAPES.map(([iso, rings]) => [iso, rings]));
 export interface MapCountry {
   /** ISO 3166-1 alpha-2, `""` for unknown. */
   country: string;
+  /** English name, for the hover card. */
+  name: string;
   requests: number;
+  /** Distinct addresses of that country. */
+  ips: number;
   /** Requests ≥ 400 of that country. */
   rejected: number;
 }
@@ -52,6 +63,8 @@ export interface MapCity {
   region: string | null;
   country: string;
   requests: number;
+  /** Distinct addresses of that city. */
+  ips: number;
   rejected: number;
   latitude: number | null;
   longitude: number | null;
@@ -59,13 +72,51 @@ export interface MapCity {
 
 export type MapMode = "countries" | "cities";
 
-/** One marker: where to draw it and how big. */
+/** One marker: where to draw it, how big, and what the hover card says. */
 interface Point {
   key: string;
+  /** City dots and the dots standing in for tiny states read differently. */
+  kind: "city" | "country";
   label: string;
+  /** ISO of the country the marker belongs to. */
+  country: string;
+  /** City only: state or region. */
+  region: string | null;
   requests: number;
+  ips: number;
+  rejected: number;
   x: number;
   y: number;
+}
+
+/** A country drawn as a filled shape. */
+interface FilledCountry {
+  iso: string;
+  name: string;
+  requests: number;
+  ips: number;
+  rejected: number;
+}
+
+/** What a hovered country or city says. */
+interface HoverInfo {
+  kind: "country" | "city";
+  name: string;
+  /** ISO 3166-1 alpha-2 of the country. */
+  country: string;
+  region: string | null;
+  requests: number;
+  ips: number;
+  rejected: number;
+}
+
+/** Where the hover card sits, and which way it has to point. */
+interface Hover {
+  key: string;
+  x: number;
+  y: number;
+  flipX: boolean;
+  flipY: boolean;
 }
 
 interface ViewBox {
@@ -108,6 +159,17 @@ export function WorldMap({
   /** Active pointers, for pinching. */
   const pointers = useRef(new Map<number, { x: number; y: number }>());
   const pinchStart = useRef<{ distance: number; k: number } | null>(null);
+  const { locale, t } = useI18n();
+  const v = t.visitors;
+  /** The address, country or city under the pointer, for the hover card. */
+  const [hover, setHover] = useState<Hover | null>(null);
+  // Last position we drew the card at: a re-render per pixel is wasteful, a
+  // re-render per element change is not.
+  const hoverAt = useRef<{ key: string | null; x: number; y: number }>({
+    key: null,
+    x: 0,
+    y: 0,
+  });
 
   // Every country path, once: the borders are mode-independent.
   const projection = useMemo(
@@ -143,8 +205,13 @@ export function WorldMap({
         if (!projected) continue;
         placed.push({
           key: row.key,
-          label: [row.city, row.region].filter(Boolean).join(", "),
+          kind: "city",
+          label: row.city,
+          country: row.country,
+          region: row.region,
           requests: row.requests,
+          ips: row.ips,
+          rejected: row.rejected,
           x: projected[0],
           y: projected[1],
         });
@@ -153,7 +220,7 @@ export function WorldMap({
         (a, b) => b.requests - a.requests || a.key.localeCompare(b.key),
       );
       return {
-        filled: [] as { iso: string; name: string; requests: number }[],
+        filled: [] as FilledCountry[],
         points: placed,
         max: Math.max(1, ...placed.map((row) => row.requests)),
       };
@@ -164,12 +231,14 @@ export function WorldMap({
     const withTraffic = countries.filter(
       (row) => row.country !== "" && row.requests > 0,
     );
-    const shaded = withTraffic
+    const shaded: FilledCountry[] = withTraffic
       .filter((row) => geometries.has(row.country))
       .map((row) => ({
         iso: row.country,
         name: countryNameOf(row.country),
         requests: row.requests,
+        ips: row.ips,
+        rejected: row.rejected,
       }));
     const dotted: Point[] = [];
     for (const row of withTraffic) {
@@ -179,8 +248,13 @@ export function WorldMap({
       if (!projected) continue;
       dotted.push({
         key: row.country,
+        kind: "country",
         label: countryNameOf(row.country),
+        country: row.country,
+        region: null,
         requests: row.requests,
+        ips: row.ips,
+        rejected: row.rejected,
         x: projected[0],
         y: projected[1],
       });
@@ -191,6 +265,34 @@ export function WorldMap({
       max: Math.max(1, ...withTraffic.map((row) => row.requests)),
     };
   }, [countries, cities, geometries, mode, projection]);
+
+  /** What a hovered path or marker says, by the key its DOM node carries. */
+  const hoverInfo = useMemo(() => {
+    const byKey = new Map<string, HoverInfo>();
+    for (const row of filled) {
+      byKey.set(`country:${row.iso}`, {
+        kind: "country",
+        name: row.name,
+        country: row.iso,
+        region: null,
+        requests: row.requests,
+        ips: row.ips,
+        rejected: row.rejected,
+      });
+    }
+    for (const point of points) {
+      byKey.set(`${point.kind}:${point.key}`, {
+        kind: point.kind,
+        name: point.label,
+        country: point.country,
+        region: point.region,
+        requests: point.requests,
+        ips: point.ips,
+        rejected: point.rejected,
+      });
+    }
+    return byKey;
+  }, [filled, points]);
 
   /** Pointer position in viewBox units, for zooming about the cursor. */
   const toViewBox = useCallback((clientX: number, clientY: number) => {
@@ -256,6 +358,8 @@ export function WorldMap({
   }, [clampView, toViewBox]);
 
   const onPointerDown = (event: React.PointerEvent<SVGSVGElement>) => {
+    setHover(null);
+    hoverAt.current = { key: null, x: 0, y: 0 };
     pointers.current.set(event.pointerId, {
       x: event.clientX,
       y: event.clientY,
@@ -271,13 +375,44 @@ export function WorldMap({
   };
 
   const onPointerMove = (event: React.PointerEvent<SVGSVGElement>) => {
+    const rect = svgRef.current?.getBoundingClientRect();
     const previous = pointers.current.get(event.pointerId);
-    if (!previous) return;
+
+    // The hover card outside a drag; while dragging it would chase the cursor.
+    if (rect) {
+      if (previous !== undefined) {
+        if (hover !== null) setHover(null);
+        hoverAt.current = { key: null, x: 0, y: 0 };
+      } else {
+        const element = event.target as Element | null;
+        const key =
+          element?.closest("[data-hover]")?.getAttribute("data-hover") ?? null;
+        const x = event.clientX - rect.left;
+        const y = event.clientY - rect.top;
+        const moved =
+          Math.abs(x - hoverAt.current.x) + Math.abs(y - hoverAt.current.y) > 2;
+        if (key !== hoverAt.current.key || (key !== null && moved)) {
+          hoverAt.current = { key, x, y };
+          setHover(
+            key === null
+              ? null
+              : {
+                  key,
+                  x,
+                  y,
+                  flipX: x > rect.width * 0.62,
+                  flipY: y > rect.height * 0.72,
+                },
+          );
+        }
+      }
+    }
+
+    if (previous === undefined) return;
     pointers.current.set(event.pointerId, {
       x: event.clientX,
       y: event.clientY,
     });
-    const rect = svgRef.current?.getBoundingClientRect();
     if (!rect) return;
     const scale = rect.width / WIDTH;
 
@@ -358,6 +493,7 @@ export function WorldMap({
   const fillOpacity = (iso: string) => rankOpacity.get(iso) ?? 0.12;
   const radius = (requests: number) => 3 + 14 * Math.sqrt(requests / max);
   const zoomed = view.k > 1;
+  const hovered = hover === null ? undefined : hoverInfo.get(hover.key);
 
   return (
     <div className={cn("relative flex flex-col gap-2", className)}>
@@ -370,6 +506,10 @@ export function WorldMap({
         onPointerMove={onPointerMove}
         onPointerUp={onPointerUp}
         onPointerCancel={onPointerUp}
+        onPointerLeave={() => {
+          hoverAt.current = { key: null, x: 0, y: 0 };
+          setHover(null);
+        }}
         onDoubleClick={onDoubleClick}
         className={cn(
           "h-auto w-full touch-none select-none",
@@ -399,47 +539,128 @@ export function WorldMap({
             ))}
           </g>
           <g>
-            {filled.map((row) => (
-              <path
-                key={row.iso}
-                d={geometries.get(row.iso)}
-                role="img"
-                aria-label={`${row.name}: ${row.requests}`}
-                className="stroke-ember-ink/50"
-                style={{
-                  fill: "var(--ember)",
-                  fillOpacity: fillOpacity(row.iso),
-                }}
-                strokeWidth={0.5}
-                vectorEffect="non-scaling-stroke"
-              >
-                <title>{`${row.name}: ${row.requests}`}</title>
-              </path>
-            ))}
+            {filled.map((row) => {
+              const active = hover?.key === `country:${row.iso}`;
+              return (
+                <path
+                  key={row.iso}
+                  data-hover={`country:${row.iso}`}
+                  d={geometries.get(row.iso)}
+                  role="img"
+                  aria-label={`${row.name}: ${row.requests}`}
+                  className={
+                    active ? "stroke-ember-ink/90" : "stroke-ember-ink/50"
+                  }
+                  style={{
+                    fill: "var(--ember)",
+                    fillOpacity: fillOpacity(row.iso),
+                  }}
+                  strokeWidth={active ? 1 : 0.5}
+                  vectorEffect="non-scaling-stroke"
+                />
+              );
+            })}
           </g>
-          {points.map((point) => (
-            <g key={point.key}>
-              <title>{`${point.label}: ${point.requests}`}</title>
-              <circle
-                cx={point.x}
-                cy={point.y}
-                r={radius(point.requests)}
-                fill={`url(#${gradientId})`}
-                className="stroke-ember/70"
-                strokeWidth={1}
-                vectorEffect="non-scaling-stroke"
-              />
-              <circle
-                cx={point.x}
-                cy={point.y}
-                r={2}
-                className="fill-ember-ink"
-                vectorEffect="non-scaling-stroke"
-              />
-            </g>
-          ))}
+          {points.map((point) => {
+            const key = `${point.kind}:${point.key}`;
+            const active = hover?.key === key;
+            return (
+              <g
+                key={key}
+                data-hover={key}
+                role="img"
+                aria-label={`${point.label}: ${point.requests}`}
+              >
+                {active ? (
+                  <circle
+                    cx={point.x}
+                    cy={point.y}
+                    r={radius(point.requests) + 3}
+                    className="fill-none stroke-ember-ink/70"
+                    strokeWidth={1.2}
+                    vectorEffect="non-scaling-stroke"
+                  />
+                ) : null}
+                <circle
+                  cx={point.x}
+                  cy={point.y}
+                  r={radius(point.requests)}
+                  fill={`url(#${gradientId})`}
+                  className="stroke-ember/70"
+                  strokeWidth={1}
+                  vectorEffect="non-scaling-stroke"
+                />
+                <circle
+                  cx={point.x}
+                  cy={point.y}
+                  r={2}
+                  className="fill-ember-ink"
+                  vectorEffect="non-scaling-stroke"
+                />
+              </g>
+            );
+          })}
         </g>
       </svg>
+
+      {hover !== null && hovered !== undefined ? (
+        <div
+          role="tooltip"
+          className="pointer-events-none absolute z-10 max-w-64 rounded-md border border-line-control/60 bg-card/95 px-3 py-2 text-xs shadow-soft-md backdrop-blur-sm"
+          style={{
+            left: hover.x,
+            top: hover.y,
+            transform: `translate(${hover.flipX ? "calc(-100% - 14px)" : "14px"}, ${
+              hover.flipY ? "calc(-100% - 14px)" : "14px"
+            })`,
+          }}
+        >
+          <p className="flex items-center gap-1.5 font-medium">
+            <span aria-hidden>{countryFlagOf(hovered.country)}</span>
+            <span>{hovered.name}</span>
+            {hovered.kind === "country" ? (
+              <span className="mono text-[0.6875rem] text-muted-foreground">
+                {hovered.country}
+              </span>
+            ) : null}
+          </p>
+          {hovered.kind === "city" ? (
+            <p className="text-muted-foreground">
+              {hovered.region && hovered.region !== hovered.name
+                ? `${hovered.region} · `
+                : ""}
+              <span aria-hidden>{countryFlagOf(hovered.country)}</span>{" "}
+              {countryNameOf(hovered.country)}
+            </p>
+          ) : null}
+          <p className="mt-1 flex flex-wrap gap-x-2 text-muted-foreground">
+            <span className="tabular-nums">
+              <span className="font-medium text-foreground">
+                {formatCount(hovered.requests, locale)}
+              </span>{" "}
+              {v.mapRequestsLabel}
+            </span>
+            <span aria-hidden>·</span>
+            <span className="tabular-nums">
+              <span className="font-medium text-foreground">
+                {formatCount(hovered.ips, locale)}
+              </span>{" "}
+              {v.mapAddressesLabel(hovered.ips)}
+            </span>
+            {hovered.rejected > 0 ? (
+              <>
+                <span aria-hidden>·</span>
+                <span className="text-(--viz-critical) tabular-nums">
+                  <span className="font-medium">
+                    {formatCount(hovered.rejected, locale)}
+                  </span>{" "}
+                  {v.mapRejectedLabel}
+                </span>
+              </>
+            ) : null}
+          </p>
+        </div>
+      ) : null}
 
       <div className="absolute right-2 bottom-2 flex items-center gap-1 rounded-full bg-card/90 p-1 shadow-soft-sm backdrop-blur-sm">
         <button

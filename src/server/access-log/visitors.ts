@@ -11,7 +11,11 @@ import {
   accessLogEntries,
   ENTRY_RETENTION_MS,
 } from "@/modules/access-log/schema";
-import { loadVisitors, type PlaceLookup } from "@/modules/access-log/visitors";
+import {
+  type IpQueryInput,
+  loadVisitors,
+  type PlaceLookup,
+} from "@/modules/access-log/visitors";
 import { knownHosts, type Range } from "@/modules/access-log/queries";
 
 import {
@@ -41,12 +45,15 @@ export async function loadVisitorsReport({
   range,
   host,
   locale,
+  ips,
   now = new Date(),
 }: {
   range: Range;
   host?: string;
   /** Locale of the page, for the panel's fetch times. */
   locale: Locale;
+  /** Filter, order and page of the address table. */
+  ips?: IpQueryInput;
   now?: Date;
 }) {
   await requireAccess();
@@ -90,6 +97,7 @@ export async function loadVisitorsReport({
     places: places as Map<string, PlaceLookup>,
     now,
     host,
+    ips,
     identities: identityRecords.map(matcherFor),
   });
   const measured = new Map(report.identities.map((row) => [row.id, row]));

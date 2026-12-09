@@ -7,6 +7,7 @@
 //   npm run build-world-data
 import { readFileSync, writeFileSync } from "node:fs";
 
+import { geoArea } from "d3-geo";
 import { feature } from "topojson-client";
 
 /**
@@ -44,6 +45,17 @@ function extent(ring) {
   return Math.max(maxLon - minLon, maxLat - minLat);
 }
 
+/**
+ * Rings are drawn one by one, so a ring wound as a hole (South Africa around
+ * Lesotho, Kyrgyzstan's enclaves) would be read as "the rest of the globe" and
+ * paint, and intercept, the whole map. Reverse those to their small side.
+ */
+function rewind(ring) {
+  return geoArea({ type: "Polygon", coordinates: [ring] }) > 2 * Math.PI
+    ? [...ring].reverse()
+    : ring;
+}
+
 /** Rings of a geometry, thinned and rounded; never empty for a drawn state. */
 function ringsOf(geometry) {
   const polygons =
@@ -68,7 +80,9 @@ function ringsOf(geometry) {
     // Three corners plus the closing point are the least that encloses area.
     if (points.length < 4) continue;
     rings.push(
-      points.map(([lon, lat]) => [+lon.toFixed(round), +lat.toFixed(round)]),
+      rewind(
+        points.map(([lon, lat]) => [+lon.toFixed(round), +lat.toFixed(round)]),
+      ),
     );
   }
   return rings;

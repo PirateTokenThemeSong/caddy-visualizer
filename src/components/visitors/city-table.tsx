@@ -2,6 +2,7 @@ import Link from "next/link";
 
 import { getI18n } from "@/i18n/server";
 import { formatCount } from "@/lib/format";
+import { countryFlagOf } from "@/lib/world-map/countries";
 import type { CityRow } from "@/modules/access-log/visitors";
 import type { Range } from "@/modules/access-log/queries";
 
@@ -78,6 +79,9 @@ export async function CityTable({
                         }}
                         className="underline-offset-4 hover:text-violet-ink hover:underline"
                       >
+                        <span aria-hidden className="mr-1.5">
+                          {countryFlagOf(row.country)}
+                        </span>
                         {row.countryName}
                       </Link>
                     ) : (

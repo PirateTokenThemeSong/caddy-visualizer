@@ -405,8 +405,26 @@ export const en = {
     byCountry: "Countries",
     byCity: "Cities",
     city: "City",
-    ipsHeading: "Busiest addresses",
-    ipsHint: "The busiest addresses of the range.",
+    ipsHeading: "Addresses",
+    ipsHint:
+      "Every address of the range. Sort a column, or filter by address, country, city or identity.",
+    ipsFilter: "Filter",
+    ipsFilterPlaceholder: "Address, country, city or identity",
+    ipsApply: "Apply",
+    ipsReset: "Reset",
+    ipsNoMatches: "No address of this range matches the filter.",
+    ipsShown: (from: string, to: string, total: string) =>
+      `${from}–${to} of ${total}`,
+    ipsShownFiltered: (from: string, to: string, total: string, all: string) =>
+      `${from}–${to} of ${total} matching, ${all} addresses in the range`,
+    ipsPages: "Pages",
+    ipsPrevious: "Previous",
+    ipsNext: "Next",
+    ipsSortBy: (column: string) => `Sort by ${column}`,
+    mapRequestsLabel: "requests",
+    mapAddressesLabel: (count: number): string =>
+      count === 1 ? "address" : "addresses",
+    mapRejectedLabel: "rejected",
     country: "Country",
     address: "Address",
     requests: "Requests",

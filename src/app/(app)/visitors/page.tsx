@@ -34,6 +34,12 @@ export default async function VisitorsPage({
     range,
     host: host ?? undefined,
     locale,
+    ips: {
+      page: params.ips_page,
+      sort: params.ips_sort,
+      direction: params.ips_dir,
+      search: params.ips_q,
+    },
   });
   const v = t.visitors;
   const cityPlaces = report.cities.filter(
@@ -85,8 +91,10 @@ export default async function VisitorsPage({
               label={view === "cities" ? v.cityMapHeading : v.mapHeading}
               countries={report.countries.map((row) => ({
                 country: row.country,
+                name: row.name,
                 requests: row.requests,
                 rejected: row.rejected,
+                ips: row.ips,
               }))}
               cities={report.cities}
               zoomHint={v.zoomHint}
@@ -111,7 +119,15 @@ export default async function VisitorsPage({
           ) : (
             <CountryTable countries={report.countries} range={range} />
           )}
-          <IpTable ips={report.ips} />
+          <IpTable
+            ips={report.ips}
+            total={report.ipsTotal}
+            all={report.totals.ips}
+            query={report.ipsQuery}
+            range={range}
+            view={view}
+            host={host}
+          />
         </>
       )}
       <IdentitiesPanel items={identities} />

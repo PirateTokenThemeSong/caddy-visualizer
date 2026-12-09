@@ -410,8 +410,26 @@ export const de: Messages = {
     byCountry: "Länder",
     byCity: "Städte",
     city: "Stadt",
-    ipsHeading: "Aktivste Adressen",
-    ipsHint: "Die aktivsten Adressen des Zeitraums.",
+    ipsHeading: "Adressen",
+    ipsHint:
+      "Jede Adresse des Zeitraums. Spalte sortieren, oder nach Adresse, Land, Stadt oder Identität filtern.",
+    ipsFilter: "Filter",
+    ipsFilterPlaceholder: "Adresse, Land, Stadt oder Identität",
+    ipsApply: "Anwenden",
+    ipsReset: "Zurücksetzen",
+    ipsNoMatches: "Keine Adresse des Zeitraums passt zum Filter.",
+    ipsShown: (from: string, to: string, total: string) =>
+      `${from}–${to} von ${total}`,
+    ipsShownFiltered: (from: string, to: string, total: string, all: string) =>
+      `${from}–${to} von ${total} Treffern, ${all} Adressen im Zeitraum`,
+    ipsPages: "Seiten",
+    ipsPrevious: "Zurück",
+    ipsNext: "Weiter",
+    ipsSortBy: (column: string) => `Nach ${column} sortieren`,
+    mapRequestsLabel: "Requests",
+    mapAddressesLabel: (count: number): string =>
+      count === 1 ? "Adresse" : "Adressen",
+    mapRejectedLabel: "abgelehnt",
     country: "Land",
     address: "Adresse",
     requests: "Requests",

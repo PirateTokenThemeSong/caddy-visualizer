@@ -2,6 +2,7 @@ import Link from "next/link";
 
 import { getI18n } from "@/i18n/server";
 import { formatCount } from "@/lib/format";
+import { countryFlagOf } from "@/lib/world-map/countries";
 import type { CountryRow } from "@/modules/access-log/visitors";
 import type { Range } from "@/modules/access-log/queries";
 
@@ -51,7 +52,10 @@ export async function CountryTable({
             <tbody className="tabular-nums">
               {known.map((row) => (
                 <tr key={row.country} className="border-t border-border/70">
-                  <td className="py-2.5 pr-4">
+                  <td className="py-2.5 pr-4 whitespace-nowrap">
+                    <span aria-hidden className="mr-1.5">
+                      {countryFlagOf(row.country)}
+                    </span>
                     <Link
                       href={{ pathname: "/visitors", query: { range } }}
                       className="font-medium underline-offset-4 hover:text-violet-ink hover:underline"
