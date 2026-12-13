@@ -6,10 +6,12 @@ import { HostsTable } from "@/components/classic/metrics/hosts-table";
 import { MetricsFilters } from "@/components/classic/metrics/metrics-filters";
 import { RequestsChart } from "@/components/classic/metrics/requests-chart";
 import { StatTiles } from "@/components/classic/metrics/stat-tiles";
+import { TrafficChart } from "@/components/metrics/traffic-chart";
+import { chartMetricOf } from "@/components/metrics/traffic";
 import { StatusCodes } from "@/components/classic/metrics/status-codes";
 import { UpstreamDistribution } from "@/components/classic/metrics/upstream-distribution";
 import { getI18n } from "@/i18n/server";
-import { normalizeHost } from "@/modules/access-log/parser";
+import { hostFilterValue, parseHostFilter } from "@/modules/access-log/hosts";
 import { RANGES } from "@/modules/access-log/queries";
 import {
   loadTrafficMetrics,
@@ -21,20 +23,23 @@ export default async function MetricsPage({
 }: PageProps<"/metrics">) {
   const params = await searchParams;
   const range = RANGES.find((r) => r === params.range) ?? "24h";
-  const host =
-    typeof params.host === "string" ? normalizeHost(params.host) : null;
+  const filter = parseHostFilter(params.host);
+  const host = hostFilterValue(filter);
+  const metric = chartMetricOf(params.metric);
   const [{ metrics, hosts }, { locale, t }, distribution] = await Promise.all([
-    loadTrafficMetrics(range, host ?? undefined),
+    loadTrafficMetrics(range, filter),
     getI18n(),
     // Per upstream only for one host: shares across hosts mean nothing.
-    host ? loadUpstreamDistribution(range, host) : null,
+    filter.kind === "host"
+      ? loadUpstreamDistribution(range, filter.host)
+      : null,
   ]);
 
   const buckets = chartBuckets(metrics, locale, t);
 
   return (
     <div className="flex flex-col gap-4 md:gap-5">
-      <MetricsFilters range={range} host={host} hosts={hosts} />
+      <MetricsFilters range={range} metric={metric} host={host} hosts={hosts} />
       {hosts.length === 0 ? (
         <EmptyState
           icon={ChartLine}
@@ -44,14 +49,26 @@ export default async function MetricsPage({
       ) : (
         <>
           <StatTiles metrics={metrics} />
-          <RequestsChart
-            title={
-              range === "24h"
-                ? t.metrics.requestsPerHour
-                : t.metrics.requestsPerDay
-            }
-            buckets={buckets}
-          />
+          {metric === "traffic" ? (
+            <TrafficChart
+              title={
+                range === "24h"
+                  ? t.metrics.trafficPerHour
+                  : t.metrics.trafficPerDay
+              }
+              buckets={buckets}
+              segments={metrics.traffic.segments}
+            />
+          ) : (
+            <RequestsChart
+              title={
+                range === "24h"
+                  ? t.metrics.requestsPerHour
+                  : t.metrics.requestsPerDay
+              }
+              buckets={buckets}
+            />
+          )}
           {distribution ? (
             <UpstreamDistribution distribution={distribution} />
           ) : null}

@@ -38,9 +38,13 @@ Optional "Schematic" design, switched with the design toggle in Settings or the 
   revision and can be rolled back. Files are only written after Caddy accepted the change.
 - **Dashboard**: all sites Caddy currently runs, from the form or the Caddyfile.
 - **Metrics and logs**: requests, status codes, traffic and response times from Caddy's access
-  log, with trends against the previous period. For load-balanced sites: measured requests per
-  upstream and Caddy's health view. No query strings are stored.
+  log, with trends against the previous period. The chart switches from requests to traffic per
+  hour or day, stacked into the five busiest hosts and the rest (`?metric=traffic`). For
+  load-balanced sites: measured requests per upstream and Caddy's health view. No query strings
+  are stored.
 - **Visitors**: who calls, from which country or city, and what was rejected, on a world map.
+  The host filter separates the hosts Caddy serves from the names bots invent (they fall through
+  to the catch-all), and can narrow a view to either group.
   Addresses come from the access log (through Cloudflare's `Cf-Connecting-Ip` where the edge is
   in front); countries and cities from the free DB-IP lite databases, downloaded monthly into
   the data volume. Every state is outlined, the ones with traffic are shaded; grouped by country

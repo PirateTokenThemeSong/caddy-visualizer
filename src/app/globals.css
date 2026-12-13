@@ -123,6 +123,12 @@
   --viz-critical: #d03b3b;
   --viz-neutral: #898781;
   --viz-grid: #e0d6c7;
+  /* Stacked traffic layers: five hues that stay apart on the card, then grey. */
+  --viz-layer-1: #3a36ff;
+  --viz-layer-2: #c2410c;
+  --viz-layer-3: #0b6a80;
+  --viz-layer-4: #a1347c;
+  --viz-layer-5: #2f7a3b;
   /* Caddyfile syntax highlighting. */
   --syntax-address: #3a36ff;
   --syntax-directive: #0b6a80;
@@ -185,6 +191,11 @@ html[data-design="schematic"] {
   --band: #2c2722;
   --card: #312b25;
   --viz-warning-ink: #fab219;
+  --viz-layer-1: #9b98ff;
+  --viz-layer-2: #ff9a6b;
+  --viz-layer-3: #7ccbe0;
+  --viz-layer-4: #e58ac6;
+  --viz-layer-5: #8fd19e;
   --stone: #3b342d;
   --foreground: #f1ebe1;
   --card-foreground: #f1ebe1;
@@ -300,6 +311,11 @@ html[data-design="schematic"] {
   --viz-critical: #a82e20;
   --viz-neutral: #8597aa;
   --viz-grid: #e1e7ee;
+  --viz-layer-1: #0b6b67;
+  --viz-layer-2: #b45309;
+  --viz-layer-3: #1f4e8c;
+  --viz-layer-4: #8a3a7a;
+  --viz-layer-5: #2f7a3b;
   /* Caddyfile syntax highlighting. */
   --syntax-address: #0b6b67;
   --syntax-directive: #1f4e8c;
@@ -369,6 +385,11 @@ html[data-design="schematic"].dark {
   --viz-warning-ink: #f0a04b;
   --viz-critical: #f0907f;
   --viz-grid: #284058;
+  --viz-layer-1: #6fd8d3;
+  --viz-layer-2: #f0a04b;
+  --viz-layer-3: #8fb8ee;
+  --viz-layer-4: #e58ac6;
+  --viz-layer-5: #8fd19e;
   --syntax-address: #6fd8d3;
   --syntax-directive: #8fb8ee;
   --syntax-string: #8fd19e;

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 
 import { HostSelect } from "@/components/host-select";
+import type { ChartMetric } from "@/components/metrics/traffic";
 import { useI18n } from "@/i18n/client";
 import type { HostOption } from "@/modules/access-log/hosts";
 import { RANGES, type Range } from "@/modules/access-log/queries";
@@ -11,10 +12,13 @@ import { RANGES, type Range } from "@/modules/access-log/queries";
 /** One row above everything it scopes: time range first, then host. */
 export function MetricsFilters({
   range,
+  metric,
   host,
   hosts,
 }: {
   range: Range;
+  /** Carried through the links, so the chart keeps its mode. */
+  metric: ChartMetric;
   host: string | null;
   hosts: HostOption[];
 }) {
@@ -25,6 +29,7 @@ export function MetricsFilters({
     params.set("range", next.range ?? range);
     const h = next.host === undefined ? host : next.host;
     if (h) params.set("host", h);
+    if (metric === "traffic") params.set("metric", metric);
     return `/metrics?${params.toString()}`;
   };
   return (

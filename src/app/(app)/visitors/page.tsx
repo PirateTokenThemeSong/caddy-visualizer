@@ -10,7 +10,7 @@ import { CountryTable } from "@/components/visitors/country-table";
 import { IpTable } from "@/components/visitors/ip-table";
 import { WorldMap } from "@/components/visitors/world-map";
 import { getI18n } from "@/i18n/server";
-import { normalizeHost } from "@/modules/access-log/parser";
+import { hostFilterValue, parseHostFilter } from "@/modules/access-log/hosts";
 import { RANGES } from "@/modules/access-log/queries";
 import { VISITOR_VIEWS, type VisitorView } from "@/modules/access-log/visitors";
 import { loadVisitorsReport } from "@/server/access-log/visitors";
@@ -27,12 +27,12 @@ export default async function VisitorsPage({
   const view =
     VISITOR_VIEWS.find((v) => v === params.view) ??
     ("countries" as VisitorView);
-  const host =
-    typeof params.host === "string" ? normalizeHost(params.host) : null;
+  const filter = parseHostFilter(params.host);
+  const host = hostFilterValue(filter);
   const { locale, t } = await getI18n();
   const { report, hosts, geo, identities } = await loadVisitorsReport({
     range,
-    host: host ?? undefined,
+    filter,
     locale,
     ips: {
       page: params.ips_page,

@@ -268,11 +268,25 @@ export const en = {
         "30d": "vs. previous 30 days",
       },
     },
+    trafficPerHour: "Traffic per hour",
+    trafficPerDay: "Traffic per day",
+    traffic: {
+      other: (hosts: number) =>
+        hosts === 1 ? "Other host" : `Other (${hosts} hosts)`,
+      empty: "No traffic in this period.",
+      bucket: (label: string, bytes: string) => `${label}: ${bytes}`,
+      totalColumn: "Total",
+    },
     chart: {
       bar: (label: string, requests: string, errors: string) =>
         `${label}: ${requests} requests, ${errors} server errors`,
       requests: (n: string) => `${n} requests`,
       errors: (n: string) => `${n} server errors`,
+      metric: {
+        label: "Chart",
+        requests: "Requests",
+        traffic: "Traffic",
+      },
       asTable: "As table",
       period: "Period",
       requestsColumn: "Requests",
@@ -352,6 +366,8 @@ export const en = {
   hosts: {
     label: "Host",
     all: "All hosts",
+    valid: "All valid hosts",
+    unserved: "Only unserved hosts",
     search: "Filter hosts…",
     missing: "no site in the Caddy config",
     missingCount: (n: number, total: number) =>

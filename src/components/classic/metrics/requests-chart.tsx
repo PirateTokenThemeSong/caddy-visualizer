@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 
+import { MetricSwitch } from "@/components/metrics/metric-switch";
 import { useI18n } from "@/i18n/client";
 import { formatCount } from "@/lib/format";
 
@@ -13,6 +14,8 @@ export interface ChartBucket {
   label: string;
   requests: number;
   errors: number;
+  /** Bytes of the bucket, so the traffic view can stack them by host. */
+  bytes: number;
 }
 
 /**
@@ -40,9 +43,12 @@ export function RequestsChart({
       aria-labelledby="requests-heading"
       className="surface flex flex-col gap-3 p-5 md:p-7"
     >
-      <h3 id="requests-heading" className="heading">
-        {title}
-      </h3>
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <h3 id="requests-heading" className="heading">
+          {title}
+        </h3>
+        <MetricSwitch />
+      </div>
       <div className="flex gap-2">
         <div
           aria-hidden

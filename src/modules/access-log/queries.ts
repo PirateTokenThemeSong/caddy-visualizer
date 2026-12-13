@@ -1,4 +1,4 @@
-import { and, desc, eq, gte, lt, sql, type SQL } from "drizzle-orm";
+import { and, desc, eq, gte, inArray, lt, sql, type SQL } from "drizzle-orm";
 
 import type { Db } from "@/server/db/client";
 
@@ -26,6 +26,8 @@ export interface SeriesPoint {
   label: string;
   requests: number;
   errors: number;
+  /** Bytes of the responses in this bucket. */
+  bytes: number;
   byClass: Record<StatusClass, number>;
 }
 
@@ -46,6 +48,25 @@ export interface HostRow {
   byClass: Record<StatusClass, number>;
 }
 
+/** One layer of the traffic chart: a host, or the hosts below the top five. */
+export interface TrafficSegment {
+  /** Host name, `null` for the summed remainder. */
+  host: string | null;
+  /** Hosts the segment stands for: 1, or how many the remainder sums up. */
+  hosts: number;
+  bytes: number;
+  /** One value per bucket of `Metrics.series`. */
+  series: number[];
+}
+
+/** Bytes per bucket, split by host: the busiest five, the rest summed. */
+export interface TrafficSplit {
+  segments: TrafficSegment[];
+}
+
+/** How many hosts get their own layer before the rest is summed. */
+export const TRAFFIC_HOSTS = 5;
+
 export interface Metrics {
   range: Range;
   totals: MetricsTotals;
@@ -59,6 +80,11 @@ export interface Metrics {
   /** Every status code in the range, most frequent first. */
   codes: CodeRow[];
   hosts: HostRow[];
+  /**
+   * Bytes of the series, per host: the busiest five and one remainder, so the
+   * traffic chart can stack what the totals add up to. Empty without traffic.
+   */
+  traffic: TrafficSplit;
 }
 
 const HOUR = 3600_000;
@@ -69,13 +95,20 @@ export function loadMetrics(
   db: Db,
   {
     range,
-    host,
+    hosts,
     now = new Date(),
     timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone,
-  }: { range: Range; host?: string; now?: Date; timeZone?: string },
+  }: {
+    range: Range;
+    /** Names to include; `null` or omitted for every host, `[]` for none. */
+    hosts?: readonly string[] | null;
+    now?: Date;
+    timeZone?: string;
+  },
 ): Metrics {
   const buckets = bucketsOf(range, now, timeZone);
   const from = buckets[0]!.start;
+  const hostCondition = hostWhere(hosts);
   const rowsBetween = (start: number, end?: number) =>
     db
       .select()
@@ -84,7 +117,7 @@ export function loadMetrics(
         and(
           gte(trafficHourly.bucketStart, start),
           end === undefined ? undefined : lt(trafficHourly.bucketStart, end),
-          host ? eq(trafficHourly.host, host) : undefined,
+          hostCondition,
         ),
       )
       .all();
@@ -92,11 +125,12 @@ export function loadMetrics(
   const span = SPANS[range];
   const previous = summarize(rowsBetween(from - span, now.getTime() - span));
 
-  const { totals, hosts } = summarize(rows);
+  const { totals, hosts: hostRows } = summarize(rows);
   const points: SeriesPoint[] = buckets.map((bucket) => ({
     ...bucket,
     requests: 0,
     errors: 0,
+    bytes: 0,
     byClass: { "2xx": 0, "3xx": 0, "4xx": 0, "5xx": 0 },
   }));
   const indexOf = bucketIndex(points, range);
@@ -110,6 +144,7 @@ export function loadMetrics(
     if (point) {
       point.requests += row.requests;
       point.errors += errors;
+      point.bytes += row.bytesOut;
       if (statusClass) point.byClass[statusClass] += row.requests;
     }
     let code = codes.get(row.status);
@@ -133,8 +168,64 @@ export function loadMetrics(
     codes: [...codes.values()].sort(
       (a, b) => b.requests - a.requests || a.status - b.status,
     ),
-    hosts,
+    hosts: hostRows,
+    traffic: { segments: trafficSplit(rows, points, indexOf) },
   };
+}
+
+/**
+ * Bytes per bucket split by host: the busiest `TRAFFIC_HOSTS` hosts get a layer
+ * each, everything below them one summed layer (`host: null`). Built from the
+ * rows the totals come from, so the layers always add up to the totals.
+ */
+function trafficSplit(
+  rows: (typeof trafficHourly.$inferSelect)[],
+  points: readonly SeriesPoint[],
+  indexOf: (bucketStart: number) => number,
+): TrafficSegment[] {
+  const byHost = new Map<string, { bytes: number; series: number[] }>();
+  for (const row of rows) {
+    if (row.bytesOut === 0) continue;
+    const entry = byHost.get(row.host) ?? {
+      bytes: 0,
+      series: points.map(() => 0),
+    };
+    const index = indexOf(row.bucketStart);
+    if (points[index]) entry.series[index]! += row.bytesOut;
+    entry.bytes += row.bytesOut;
+    byHost.set(row.host, entry);
+  }
+  const ranked = [...byHost.entries()].sort(
+    ([, a], [, b]) => b.bytes - a.bytes,
+  );
+  const segments: TrafficSegment[] = ranked
+    .slice(0, TRAFFIC_HOSTS)
+    .map(([host, { bytes, series }]) => ({ host, hosts: 1, bytes, series }));
+  const rest = ranked.slice(TRAFFIC_HOSTS);
+  if (rest.length > 0) {
+    const series = points.map(() => 0);
+    let bytes = 0;
+    for (const [, entry] of rest) {
+      bytes += entry.bytes;
+      for (const [index, value] of entry.series.entries()) {
+        series[index]! += value;
+      }
+    }
+    segments.push({ host: null, hosts: rest.length, bytes, series });
+  }
+  return segments;
+}
+
+/**
+ * Host filter for the rollup tables: `null` for every host, an empty list for
+ * no host at all (a group filter can select nothing).
+ */
+function hostWhere(
+  hosts: readonly string[] | null | undefined,
+): SQL | undefined {
+  if (hosts === null || hosts === undefined) return undefined;
+  if (hosts.length === 0) return sql`0`;
+  return inArray(trafficHourly.host, [...hosts]);
 }
 
 const SPANS: Record<Range, number> = {
@@ -356,7 +447,8 @@ export function knownHosts(db: Db, now: Date = new Date()): string[] {
 }
 
 export interface LogQuery {
-  host?: string;
+  /** Names to include; `null` or omitted for every host, `[]` for none. */
+  hosts?: readonly string[] | null;
   statusClass?: StatusClass;
   /** Substring of the path. */
   path?: string;
@@ -368,7 +460,7 @@ export interface LogQuery {
 /** Newest first. */
 export function recentEntries(db: Db, query: LogQuery = {}) {
   const conditions: (SQL | undefined)[] = [
-    query.host ? eq(accessLogEntries.host, query.host) : undefined,
+    hostEntriesWhere(query.hosts),
     query.beforeId ? lt(accessLogEntries.id, query.beforeId) : undefined,
     query.path
       ? sql`${accessLogEntries.path} like ${`%${escapeLike(query.path)}%`} escape '\\'`
@@ -392,6 +484,15 @@ export function recentEntries(db: Db, query: LogQuery = {}) {
 
 function escapeLike(value: string): string {
   return value.replace(/[\\%_]/g, (char) => `\\${char}`);
+}
+
+/** Host filter for the stored entries; mirrors `hostWhere` of the rollups. */
+function hostEntriesWhere(
+  hosts: readonly string[] | null | undefined,
+): SQL | undefined {
+  if (hosts === null || hosts === undefined) return undefined;
+  if (hosts.length === 0) return sql`0`;
+  return inArray(accessLogEntries.host, [...hosts]);
 }
 
 export function classOf(status: number): StatusClass | null {

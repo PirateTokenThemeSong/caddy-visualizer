@@ -41,6 +41,7 @@ export function chartBuckets(
       label: hourly ? t.metrics.chart.hourLabel(label) : label,
       requests: point.requests,
       errors: point.errors,
+      bytes: point.bytes,
     };
   });
 }

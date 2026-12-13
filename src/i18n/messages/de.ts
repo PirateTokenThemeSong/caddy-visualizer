@@ -268,11 +268,25 @@ export const de: Messages = {
         "30d": "ggü. vorherigen 30 Tagen",
       },
     },
+    trafficPerHour: "Traffic pro Stunde",
+    trafficPerDay: "Traffic pro Tag",
+    traffic: {
+      other: (hosts) =>
+        hosts === 1 ? "Weiterer Host" : `Weitere (${hosts} Hosts)`,
+      empty: "In diesem Zeitraum gibt es keinen Traffic.",
+      bucket: (label, bytes) => `${label}: ${bytes}`,
+      totalColumn: "Gesamt",
+    },
     chart: {
       bar: (label, requests, errors) =>
         `${label}: ${requests} Requests, ${errors} Serverfehler`,
       requests: (n) => `${n} Requests`,
       errors: (n) => `${n} Serverfehler`,
+      metric: {
+        label: "Diagramm",
+        requests: "Requests",
+        traffic: "Traffic",
+      },
       asTable: "Als Tabelle",
       period: "Zeitraum",
       requestsColumn: "Requests",
@@ -355,6 +369,8 @@ export const de: Messages = {
   hosts: {
     label: "Host",
     all: "Alle Hosts",
+    valid: "Nur echte Hosts",
+    unserved: "Nur unechte Hosts",
     search: "Hosts filtern…",
     missing: "keine Site in der Caddy-Konfiguration",
     missingCount: (n: number, total: number) =>

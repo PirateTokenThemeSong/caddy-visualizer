@@ -11,6 +11,7 @@ import {
   accessLogEntries,
   ENTRY_RETENTION_MS,
 } from "@/modules/access-log/schema";
+import { type HostFilter, hostNamesFor } from "@/modules/access-log/hosts";
 import {
   type IpQueryInput,
   loadVisitors,
@@ -44,13 +45,13 @@ const SPANS: Record<Range, number> = {
 
 export async function loadVisitorsReport({
   range,
-  host,
+  filter,
   locale,
   ips,
   now = new Date(),
 }: {
   range: Range;
-  host?: string;
+  filter: HostFilter;
   /** Locale of the page, for the panel's fetch times. */
   locale: Locale;
   /** Filter, order and page of the address table. */
@@ -73,6 +74,18 @@ export async function loadVisitorsReport({
   // Lists a service publishes are fetched again when old; the page shows the
   // addresses labelled with whatever is on disk, fetching never blocks a page.
   const identityRecords = await refreshedIdentities(db, { log: console });
+  // The filter's groups are the picker's own split, so resolve them first.
+  const hosts = await loadHostOptions(knownHosts(db));
+  const hostNames = hostNamesFor(filter, hosts);
+  const hostFilter =
+    hostNames === null
+      ? sql``
+      : hostNames.length === 0
+        ? sql` and 0`
+        : sql` and ${accessLogEntries.host} in (${sql.join(
+            hostNames.map((host) => sql`${host}`),
+            sql`, `,
+          )})`;
   const from = now.getTime() - SPANS[range];
   const windowStart = Math.max(from, now.getTime() - ENTRY_RETENTION_MS);
   // Every address of the window, not only the new ones: `resolvePlaces`
@@ -82,7 +95,7 @@ export async function loadVisitorsReport({
       from ${accessLogEntries}
      where ${accessLogEntries.clientIp} is not null
        and ${accessLogEntries.ts} >= ${windowStart}
-       ${host ? sql` and ${accessLogEntries.host} = ${host}` : sql``}
+       ${hostFilter}
      limit ${MAX_ADDRESSES}
   `);
   const places = await resolvePlaces(
@@ -97,14 +110,14 @@ export async function loadVisitorsReport({
     to: now.getTime(),
     places: places as Map<string, PlaceLookup>,
     now,
-    host,
+    hosts: hostNames,
     ips,
     identities: identityRecords.map(matcherFor),
   });
   const measured = new Map(report.identities.map((row) => [row.id, row]));
   return {
     report,
-    hosts: await loadHostOptions(knownHosts(db)),
+    hosts,
     geo: geoStatus(db, folder, city),
     identities: identityRecords.map((record) =>
       toIdentityView(

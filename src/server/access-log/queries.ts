@@ -2,6 +2,7 @@ import "server-only";
 
 import { eq } from "drizzle-orm";
 
+import { type HostFilter, hostNamesFor } from "@/modules/access-log/hosts";
 import {
   knownHosts,
   loadHostUpstreamFlows,
@@ -24,12 +25,16 @@ import { ingestionStatus } from "./ingestion";
 
 /** Session-checked read access for the metrics, logs and dashboard pages. */
 
-export async function loadTrafficMetrics(range: Range, host?: string) {
+export async function loadTrafficMetrics(
+  range: Range,
+  filter: HostFilter = { kind: "all" },
+) {
   await requireAccess();
   const db = getDb();
+  const hosts = await loadHostOptions(knownHosts(db));
   return {
-    metrics: loadMetrics(db, { range, host }),
-    hosts: await loadHostOptions(knownHosts(db)),
+    metrics: loadMetrics(db, { range, hosts: hostNamesFor(filter, hosts) }),
+    hosts,
   };
 }
 
@@ -74,12 +79,19 @@ export type UpstreamDistribution = NonNullable<
   Awaited<ReturnType<typeof loadUpstreamDistribution>>
 >;
 
-export async function loadLogEntries(query: LogQuery) {
+export async function loadLogEntries(
+  query: Omit<LogQuery, "hosts">,
+  filter: HostFilter,
+) {
   await requireAccess();
   const db = getDb();
+  const hosts = await loadHostOptions(knownHosts(db));
   return {
-    entries: recentEntries(db, query),
-    hosts: await loadHostOptions(knownHosts(db)),
+    entries: recentEntries(db, {
+      ...query,
+      hosts: hostNamesFor(filter, hosts),
+    }),
+    hosts,
   };
 }
 

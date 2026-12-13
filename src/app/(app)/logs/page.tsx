@@ -7,7 +7,7 @@ import { HostFilterField } from "@/components/host-filter-field";
 import { Button } from "@/components/ui/button";
 import { getI18n } from "@/i18n/server";
 import { formatBytes, formatLogTime, formatMs } from "@/lib/format";
-import { normalizeHost } from "@/modules/access-log/parser";
+import { hostFilterValue, parseHostFilter } from "@/modules/access-log/hosts";
 import { STATUS_CLASSES, type StatusClass } from "@/modules/access-log/queries";
 import { loadLogEntries } from "@/server/access-log/queries";
 import { getDesign } from "@/server/design";
@@ -31,18 +31,20 @@ async function SchematicLogsPage({ searchParams }: PageProps<"/logs">) {
   const params = await searchParams;
   const { locale, t } = await getI18n();
   const l = t.logs;
-  const host =
-    typeof params.host === "string" ? normalizeHost(params.host) : null;
+  const filter = parseHostFilter(params.host);
+  const host = hostFilterValue(filter);
   const statusClass = STATUS_CLASSES.find((c) => c === params.status);
   const path = typeof params.path === "string" ? params.path.slice(0, 200) : "";
   const before = Number(params.before);
-  const { entries, hosts } = await loadLogEntries({
-    host: host ?? undefined,
-    statusClass,
-    path: path || undefined,
-    beforeId: Number.isInteger(before) && before > 0 ? before : undefined,
-    limit: PAGE_SIZE,
-  });
+  const { entries, hosts } = await loadLogEntries(
+    {
+      statusClass,
+      path: path || undefined,
+      beforeId: Number.isInteger(before) && before > 0 ? before : undefined,
+      limit: PAGE_SIZE,
+    },
+    filter,
+  );
 
   const filtered = Boolean(host || statusClass || path);
   const older =

@@ -10,7 +10,11 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 import { useI18n } from "@/i18n/client";
-import type { HostOption } from "@/modules/access-log/hosts";
+import {
+  HOST_FILTER_UNSERVED,
+  HOST_FILTER_VALID,
+  type HostOption,
+} from "@/modules/access-log/hosts";
 
 /**
  * Host filter: a searchable list that only renders the rows in view, so a log
@@ -34,6 +38,8 @@ export function HostSelect({
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState("");
   const [active, setActive] = useState(0);
+  /** Mirrors `active`, so two keys in the same tick cannot pick a stale row. */
+  const activeRef = useRef(0);
   const [scrollTop, setScrollTop] = useState(0);
   const listRef = useRef<HTMLDivElement | null>(null);
   /** Row to scroll to once the list is mounted (the current host on opening). */
@@ -48,31 +54,61 @@ export function HostSelect({
       : options.filter((option) => option.host.toLowerCase().includes(query));
   }, [options, search]);
 
-  const allRows = useMemo<Row>(
-    () => ({ value: null, label: h.all, configured: true }),
-    [h.all],
-  );
+  const valid = options.filter((option) => option.configured).length;
+  const missing = options.length - valid;
 
-  // While filtering, "all hosts" is not a match and would only swallow the
-  // Enter key; it returns with the empty search.
+  // The groups above the names: everything, only the names Caddy serves, and
+  // (when there are any) only the ones it does not.
+  const groups = useMemo<Row[]>(() => {
+    const rows: Row[] = [
+      { value: null, label: h.all, configured: true, count: options.length },
+      {
+        value: HOST_FILTER_VALID,
+        label: h.valid,
+        configured: true,
+        count: valid,
+      },
+    ];
+    if (missing > 0) {
+      rows.push({
+        value: HOST_FILTER_UNSERVED,
+        label: h.unserved,
+        configured: true,
+        count: missing,
+      });
+    }
+    return rows;
+  }, [h.all, h.valid, h.unserved, options.length, valid, missing]);
+
+  // While filtering, the groups are not matches and would only swallow the
+  // Enter key; they return with the empty search.
   const rows = useMemo<Row[]>(
     () => [
-      ...(search.trim() === "" ? [allRows] : []),
+      ...(search.trim() === "" ? groups : []),
       ...matched.map((option) => ({
         value: option.host,
         label: option.host,
         configured: option.configured,
       })),
     ],
-    [allRows, matched, search],
+    [groups, matched, search],
   );
 
-  // A filter from the URL may name a host without traffic in the range: show
-  // it, but claim nothing about its site.
-  const selected =
-    options.find((option) => option.host === value) ??
-    (value === null ? null : { host: value, configured: true });
-  const missing = options.filter((option) => !option.configured).length;
+  // What the trigger says. A filter from the URL may name a host without
+  // traffic in the range: show it, but claim nothing about its site.
+  const selected = useMemo(() => {
+    if (value === null) return { label: h.all, configured: true };
+    if (value === HOST_FILTER_VALID)
+      return { label: h.valid, configured: true };
+    if (value === HOST_FILTER_UNSERVED) {
+      return { label: h.unserved, configured: true };
+    }
+    return {
+      label: value,
+      configured:
+        options.find((option) => option.host === value)?.configured ?? true,
+    };
+  }, [value, options, h.all, h.valid, h.unserved]);
 
   // The window on the list: a fixed row height keeps the math browser-cheap.
   const listHeight = Math.min(VISIBLE_ROWS, rows.length) * ROW_HEIGHT;
@@ -97,9 +133,14 @@ export function HostSelect({
     if (next !== value) onChange(next);
   };
 
+  const setActiveRow = (index: number) => {
+    activeRef.current = index;
+    setActive(index);
+  };
+
   const move = (next: number) => {
     const index = Math.min(rows.length - 1, Math.max(0, next));
-    setActive(index);
+    setActiveRow(index);
     reveal(index);
   };
 
@@ -112,7 +153,7 @@ export function HostSelect({
         : options.findIndex((option) => option.host === value) + 1;
     setSearch("");
     setScrollTop(0);
-    setActive(index);
+    setActiveRow(index);
     pendingScroll.current = index;
   };
 
@@ -146,7 +187,7 @@ export function HostSelect({
         break;
       case "Enter": {
         event.preventDefault();
-        const row = rows[active];
+        const row = rows[activeRef.current];
         if (row) choose(row.value);
         break;
       }
@@ -165,12 +206,11 @@ export function HostSelect({
           <span
             className={cn(
               "truncate",
-              selected !== null &&
-                !selected.configured &&
+              !selected.configured &&
                 "text-(--viz-warning-ink,var(--ember-ink))",
             )}
           >
-            {selected?.host ?? h.all}
+            {selected.label}
           </span>
           <ChevronDown
             className="ml-auto size-4 shrink-0 text-muted-foreground"
@@ -191,7 +231,7 @@ export function HostSelect({
             value={search}
             onChange={(event) => {
               setSearch(event.target.value);
-              setActive(0);
+              setActiveRow(0);
               setScrollTop(0);
               if (listRef.current) listRef.current.scrollTop = 0;
             }}
@@ -249,7 +289,7 @@ export function HostSelect({
                   aria-label={
                     row.configured ? undefined : `${row.label} — ${h.missing}`
                   }
-                  onMouseMove={() => setActive(index)}
+                  onMouseMove={() => setActiveRow(index)}
                   onClick={() => choose(row.value)}
                   style={{ top: index * ROW_HEIGHT, height: ROW_HEIGHT }}
                   className={cn(
@@ -276,9 +316,9 @@ export function HostSelect({
                   )}
                   {isSelected ? (
                     <Check className="ml-auto size-4 shrink-0" aria-hidden />
-                  ) : row.value === null && options.length > 0 ? (
+                  ) : row.count !== undefined && row.count > 0 ? (
                     <span className="ml-auto shrink-0 text-xs text-muted-foreground tabular-nums">
-                      {options.length}
+                      {row.count}
                     </span>
                   ) : null}
                 </div>
@@ -304,10 +344,13 @@ export function HostSelect({
 }
 
 interface Row {
-  /** `null` is the "all hosts" row. */
+  /** `null` is "all hosts"; `@valid`/`@unserved` the group rows. */
   value: string | null;
   label: string;
+  /** Whether a site serves the row's hosts; the group rows own nothing. */
   configured: boolean;
+  /** Hosts the row stands for, shown on the group rows. */
+  count?: number;
 }
 
 /** Row height in px: the list virtualizes on it, so it has to be exact. */

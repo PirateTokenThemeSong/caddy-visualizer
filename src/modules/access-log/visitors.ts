@@ -1,4 +1,4 @@
-import { and, desc, eq, gte, inArray, lte, sql } from "drizzle-orm";
+import { and, desc, eq, gte, inArray, lte, sql, type SQL } from "drizzle-orm";
 
 import type { Db } from "@/server/db/client";
 
@@ -242,7 +242,7 @@ export function loadVisitors(
     to,
     places,
     now = new Date(),
-    host,
+    hosts,
     ips,
     identities = [],
   }: {
@@ -251,7 +251,8 @@ export function loadVisitors(
     to: number;
     places: Map<string, PlaceLookup>;
     now?: Date;
-    host?: string;
+    /** Names to include; `null` or omitted for every host, `[]` for none. */
+    hosts?: readonly string[] | null;
     /** Filter, order and page of the address table. */
     ips?: IpQueryInput;
     /** Label sources; empty when none is configured. */
@@ -259,9 +260,7 @@ export function loadVisitors(
   },
 ): VisitorsReport {
   const windowStart = Math.max(from, now.getTime() - ENTRY_RETENTION_MS);
-  const hostFilter = host
-    ? sql` and ${accessLogEntries.host} = ${host}`
-    : sql``;
+  const hostFilter = hostFragment(hosts);
 
   const rows = db.all<RawIpRow>(sql`
     select ${accessLogEntries.clientIp} as ip,
@@ -419,7 +418,7 @@ export function loadVisitors(
   const hostsByIp = readHosts(
     db,
     pageCandidates.map((candidate) => candidate.ip),
-    { windowStart, to, host },
+    { windowStart, to, hosts },
   );
 
   const countryList = [...byCountry.values()]
@@ -476,18 +475,38 @@ export function loadVisitors(
       from: windowStart,
       to,
       range,
-      host,
+      hosts,
       countryOf,
       rows,
     }),
   };
 }
 
+/** `and host in (…)` for the raw queries; empty list matches nothing. */
+function hostFragment(hosts: readonly string[] | null | undefined): SQL {
+  if (hosts === null || hosts === undefined) return sql``;
+  if (hosts.length === 0) return sql` and 0`;
+  return sql` and ${inArray(accessLogEntries.host, [...hosts])}`;
+}
+
+/** The same for the query-builder conditions. */
+function hostEntries(
+  hosts: readonly string[] | null | undefined,
+): SQL | undefined {
+  if (hosts === null || hosts === undefined) return undefined;
+  if (hosts.length === 0) return sql`0`;
+  return inArray(accessLogEntries.host, [...hosts]);
+}
+
 /** Hosts of the addresses on the page: three at most, busiest first. */
 function readHosts(
   db: Db,
   addresses: string[],
-  { windowStart, to, host }: { windowStart: number; to: number; host?: string },
+  {
+    windowStart,
+    to,
+    hosts,
+  }: { windowStart: number; to: number; hosts?: readonly string[] | null },
 ): Map<string, string[]> {
   const hostsByIp = new Map<string, string[]>();
   if (addresses.length === 0) return hostsByIp;
@@ -503,7 +522,7 @@ function readHosts(
         inArray(accessLogEntries.clientIp, addresses),
         gte(accessLogEntries.ts, windowStart),
         lte(accessLogEntries.ts, to),
-        host ? eq(accessLogEntries.host, host) : undefined,
+        hostEntries(hosts),
       ),
     )
     .groupBy(accessLogEntries.clientIp, accessLogEntries.host)
@@ -588,21 +607,19 @@ function seriesOf(
     from,
     to,
     range,
-    host,
+    hosts,
     countryOf,
     rows,
   }: {
     from: number;
     to: number;
     range: Range;
-    host?: string;
+    hosts?: readonly string[] | null;
     countryOf: (row: RawIpRow) => string;
     rows: RawIpRow[];
   },
 ): VisitorsReport["series"] {
-  const hostFilter = host
-    ? sql` and ${accessLogEntries.host} = ${host}`
-    : sql``;
+  const hostFilter = hostFragment(hosts);
   const bucket = range === "24h" ? 3600_000 : DAY;
   const buckets = db.all<{
     bucket: number;
