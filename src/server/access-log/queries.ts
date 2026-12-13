@@ -19,6 +19,7 @@ import { requireAccess } from "@/server/auth/session";
 import { getDb } from "@/server/db";
 import { getEnv } from "@/server/env";
 
+import { loadHostOptions } from "./hosts";
 import { ingestionStatus } from "./ingestion";
 
 /** Session-checked read access for the metrics, logs and dashboard pages. */
@@ -26,7 +27,10 @@ import { ingestionStatus } from "./ingestion";
 export async function loadTrafficMetrics(range: Range, host?: string) {
   await requireAccess();
   const db = getDb();
-  return { metrics: loadMetrics(db, { range, host }), hosts: knownHosts(db) };
+  return {
+    metrics: loadMetrics(db, { range, host }),
+    hosts: await loadHostOptions(knownHosts(db)),
+  };
 }
 
 /** Per host and upstream counts for the dashboard wiring diagram. */
@@ -73,7 +77,10 @@ export type UpstreamDistribution = NonNullable<
 export async function loadLogEntries(query: LogQuery) {
   await requireAccess();
   const db = getDb();
-  return { entries: recentEntries(db, query), hosts: knownHosts(db) };
+  return {
+    entries: recentEntries(db, query),
+    hosts: await loadHostOptions(knownHosts(db)),
+  };
 }
 
 /** In-memory state of the reader plus the persisted cursor counters. */

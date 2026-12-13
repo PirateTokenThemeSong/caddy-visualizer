@@ -3,7 +3,9 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 
+import { HostSelect } from "@/components/host-select";
 import { useI18n } from "@/i18n/client";
+import type { HostOption } from "@/modules/access-log/hosts";
 import { RANGES, type Range } from "@/modules/access-log/queries";
 
 /** One row above everything it scopes: time range first, then host. */
@@ -14,7 +16,7 @@ export function MetricsFilters({
 }: {
   range: Range;
   host: string | null;
-  hosts: string[];
+  hosts: HostOption[];
 }) {
   const router = useRouter();
   const { t } = useI18n();
@@ -42,27 +44,12 @@ export function MetricsFilters({
           </Link>
         ))}
       </nav>
-      <label className="sr-only" htmlFor="metrics-host">
-        {t.metrics.host}
-      </label>
-      <select
+      <HostSelect
         id="metrics-host"
-        value={host ?? ""}
-        onChange={(event) =>
-          router.push(href({ host: event.target.value || null }))
-        }
-        className="field h-11 max-w-full min-w-0 px-3.5 text-sm md:h-10"
-      >
-        <option value="">{t.metrics.allHosts}</option>
-        {host && !hosts.includes(host) ? (
-          <option value={host}>{host}</option>
-        ) : null}
-        {hosts.map((h) => (
-          <option key={h} value={h}>
-            {h}
-          </option>
-        ))}
-      </select>
+        value={host}
+        options={hosts}
+        onChange={(next) => router.push(href({ host: next }))}
+      />
     </div>
   );
 }

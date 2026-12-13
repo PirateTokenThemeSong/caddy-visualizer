@@ -2,6 +2,7 @@ import { ScrollText } from "lucide-react";
 import Link from "next/link";
 
 import { EmptyState } from "@/components/empty-state";
+import { HostFilterField } from "@/components/host-filter-field";
 import { Button } from "@/components/ui/button";
 import { getI18n } from "@/i18n/server";
 import { formatBytes, formatLogTime, formatMs } from "@/lib/format";
@@ -53,21 +54,10 @@ export default async function LogsPage({ searchParams }: PageProps<"/logs">) {
         className="flex flex-wrap items-end gap-2"
         aria-label={l.filter}
       >
-        <label className="flex flex-col gap-1 text-sm">
+        <div className="flex flex-col gap-1 text-sm">
           <span className="text-muted-foreground">{l.host}</span>
-          <select
-            name="host"
-            defaultValue={host ?? ""}
-            className="field h-11 min-w-0 px-3 md:h-10"
-          >
-            <option value="">{l.all}</option>
-            {hosts.map((h) => (
-              <option key={h} value={h}>
-                {h}
-              </option>
-            ))}
-          </select>
-        </label>
+          <HostFilterField name="host" value={host} options={hosts} />
+        </div>
         <label className="flex flex-col gap-1 text-sm">
           <span className="text-muted-foreground">{l.status}</span>
           <select

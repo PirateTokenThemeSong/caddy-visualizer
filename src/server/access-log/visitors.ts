@@ -24,6 +24,7 @@ import {
   refreshGeoDatabases,
   resolvePlaces,
 } from "./geo";
+import { loadHostOptions } from "./hosts";
 import { matcherFor, refreshedIdentities, toIdentityView } from "./identities";
 
 /*
@@ -103,7 +104,7 @@ export async function loadVisitorsReport({
   const measured = new Map(report.identities.map((row) => [row.id, row]));
   return {
     report,
-    hosts: knownHosts(db),
+    hosts: await loadHostOptions(knownHosts(db)),
     geo: geoStatus(db, folder, city),
     identities: identityRecords.map((record) =>
       toIdentityView(

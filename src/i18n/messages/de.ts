@@ -247,7 +247,6 @@ export const de: Messages = {
     range: "Zeitraum",
     ranges: { "24h": "24 Stunden", "7d": "7 Tage", "30d": "30 Tage" },
     host: "Host",
-    allHosts: "Alle Hosts",
     requestsPerHour: "Requests pro Stunde",
     requestsPerDay: "Requests pro Tag",
     emptyTitle: "Noch keine Zugriffsdaten",
@@ -352,6 +351,16 @@ export const de: Messages = {
       errors: "5xx",
       avgTime: "Ø Zeit",
     },
+  },
+  hosts: {
+    label: "Host",
+    all: "Alle Hosts",
+    search: "Hosts filtern…",
+    missing: "keine Site in der Caddy-Konfiguration",
+    missingCount: (n: number, total: number) =>
+      `${n} von ${total} Hosts ohne Site in der Caddy-Konfiguration`,
+    none: "Kein Host passt.",
+    clear: "Host-Filter zurücksetzen",
   },
   logs: {
     title: "Logs",

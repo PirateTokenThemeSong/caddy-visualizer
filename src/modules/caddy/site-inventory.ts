@@ -57,6 +57,24 @@ export function label(site: RunningSite): string {
   return site.hosts[0] ?? site.listen.join(", ");
 }
 
+/**
+ * Host matchers of the sites that serve something. A site that only answers
+ * with a 4xx fallback (`*.example.com` returning 404, the `:443` catch-all)
+ * matches every name without owning any of them, so it is left out: a host
+ * name is only "configured" if a site really does something with it.
+ */
+export function servingHostMatchers(sites: readonly RunningSite[]): string[] {
+  const matchers = new Set<string>();
+  for (const site of sites) {
+    const serves = site.targets.some(
+      (target) => target.kind !== "respond" || target.status < 400,
+    );
+    if (!serves) continue;
+    for (const host of site.hosts) matchers.add(host);
+  }
+  return [...matchers];
+}
+
 interface Found {
   targets: SiteTarget[];
   auth: boolean;

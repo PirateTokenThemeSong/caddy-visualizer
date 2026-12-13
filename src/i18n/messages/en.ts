@@ -247,7 +247,6 @@ export const en = {
     range: "Time range",
     ranges: { "24h": "24 hours", "7d": "7 days", "30d": "30 days" },
     host: "Host",
-    allHosts: "All hosts",
     requestsPerHour: "Requests per hour",
     requestsPerDay: "Requests per day",
     emptyTitle: "No traffic data yet",
@@ -349,6 +348,16 @@ export const en = {
       errors: "5xx",
       avgTime: "Avg. time",
     },
+  },
+  hosts: {
+    label: "Host",
+    all: "All hosts",
+    search: "Filter hosts…",
+    missing: "no site in the Caddy config",
+    missingCount: (n: number, total: number) =>
+      `${n} of ${total} hosts have no site in the Caddy config`,
+    none: "No host matches.",
+    clear: "Clear host filter",
   },
   logs: {
     title: "Logs",

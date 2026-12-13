@@ -118,6 +118,8 @@
   --viz-series: #3a36ff;
   --viz-good: #0ca30c;
   --viz-warning: #fab219;
+  /* The same amber, dark enough for text on the card (`--viz-warning` is a fill). */
+  --viz-warning-ink: #a35f00;
   --viz-critical: #d03b3b;
   --viz-neutral: #898781;
   --viz-grid: #e0d6c7;
@@ -182,6 +184,7 @@ html[data-design="schematic"] {
   --background: #25211c;
   --band: #2c2722;
   --card: #312b25;
+  --viz-warning-ink: #fab219;
   --stone: #3b342d;
   --foreground: #f1ebe1;
   --card-foreground: #f1ebe1;
@@ -293,6 +296,7 @@ html[data-design="schematic"] {
   --viz-series: #0b7f7b;
   --viz-good: #0b7f7b;
   --viz-warning: #d9930b;
+  --viz-warning-ink: #8a5a00;
   --viz-critical: #a82e20;
   --viz-neutral: #8597aa;
   --viz-grid: #e1e7ee;
@@ -362,6 +366,7 @@ html[data-design="schematic"].dark {
   --viz-series: #3cc1bb;
   --viz-good: #3cc1bb;
   --viz-warning: #f0a04b;
+  --viz-warning-ink: #f0a04b;
   --viz-critical: #f0907f;
   --viz-grid: #284058;
   --syntax-address: #6fd8d3;

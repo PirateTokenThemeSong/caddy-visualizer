@@ -3,7 +3,9 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 
+import { HostSelect } from "@/components/host-select";
 import { useI18n } from "@/i18n/client";
+import type { HostOption } from "@/modules/access-log/hosts";
 import { RANGES, type Range } from "@/modules/access-log/queries";
 import { VISITOR_VIEWS, type VisitorView } from "@/modules/access-log/visitors";
 
@@ -21,7 +23,7 @@ export function VisitorsFilters({
   range: Range;
   view: VisitorView;
   host: string | null;
-  hosts: string[];
+  hosts: HostOption[];
   geo: {
     country: {
       state: "off" | "missing" | "ready";
@@ -88,27 +90,12 @@ export function VisitorsFilters({
             </Link>
           ))}
         </nav>
-        <label className="sr-only" htmlFor="visitors-host">
-          {t.metrics.host}
-        </label>
-        <select
+        <HostSelect
           id="visitors-host"
-          value={host ?? ""}
-          onChange={(event) =>
-            router.push(href({ host: event.target.value || null }))
-          }
-          className="field h-11 max-w-full min-w-0 px-3.5 text-sm md:h-10"
-        >
-          <option value="">{t.metrics.allHosts}</option>
-          {host && !hosts.includes(host) ? (
-            <option value={host}>{host}</option>
-          ) : null}
-          {hosts.map((h) => (
-            <option key={h} value={h}>
-              {h}
-            </option>
-          ))}
-        </select>
+          value={host}
+          options={hosts}
+          onChange={(next) => router.push(href({ host: next }))}
+        />
       </div>
       {geo.country.state === "ready" ? (
         <p className="text-xs text-muted-foreground">
@@ -119,7 +106,7 @@ export function VisitorsFilters({
               : v.geoCityOff}
         </p>
       ) : (
-        <p className="text-xs text-(--viz-warning,var(--ember-ink))">
+        <p className="text-xs text-(--viz-warning-ink,var(--ember-ink))">
           {geo.country.state === "off"
             ? v.geoOff
             : geo.country.lastError !== null
