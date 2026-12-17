@@ -8,13 +8,13 @@ import {
 } from "drizzle-orm/sqlite-core";
 
 /** Retention of single entries and of the hourly rollups (ARCHITECTURE.md 6.5). */
-export const ENTRY_RETENTION_MS = 14 * 24 * 3600_000;
+export const ENTRY_RETENTION_MS = 30 * 24 * 3600_000;
 export const ROLLUP_RETENTION_MS = 396 * 24 * 3600_000;
 
 /**
  * Requests from Caddy's access log, reduced to the fields the views use: no
  * query string, no headers, no user agent. The visitor address is kept (and
- * its country cached separately) for the visitors view. Kept 14 days.
+ * its country cached separately) for the visitors view. Kept 30 days.
  */
 export const accessLogEntries = sqliteTable(
   "access_log_entries",

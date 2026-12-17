@@ -1,13 +1,13 @@
 import { ScrollText } from "lucide-react";
 
-import { translateCode } from "@/i18n";
-import { getI18n } from "@/i18n/server";
+import { translateCode } from "@/messages";
+import { getMessages } from "@/messages/server";
 import { formatCount, formatDateTime } from "@/lib/format";
 import { loadIngestionStatus } from "@/server/access-log/queries";
 
 export async function IngestionCard() {
   const [{ path, managedDir, runtime, cursor }, { locale, t }] =
-    await Promise.all([loadIngestionStatus(), getI18n()]);
+    await Promise.all([loadIngestionStatus(), getMessages()]);
   const g = t.settings.ingestion;
   const state = runtime?.state ?? "idle";
   return (

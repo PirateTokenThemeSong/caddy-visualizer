@@ -38,8 +38,8 @@ import {
   setSiteEnabledAction,
 } from "@/server/caddy/site-actions";
 import type { SiteActionResult } from "@/server/caddy/site-form";
-import { type Messages, translateCode } from "@/i18n";
-import { useI18n } from "@/i18n/client";
+import { type Messages, translateCode } from "@/messages";
+import { useMessages } from "@/messages/client";
 
 import { NewRouteRow } from "./new-route-row";
 import {
@@ -102,7 +102,7 @@ export function SiteList({
   caddyfileRows?: CaddyfileRowItem[];
 }) {
   const [feedback, setFeedback] = useState<Feedback | null>(null);
-  const { t } = useI18n();
+  const { t } = useMessages();
 
   return (
     <div className="flex flex-col gap-3">
@@ -153,7 +153,7 @@ const ROW =
   "flex flex-wrap items-center gap-x-4 gap-y-2 px-5 py-4 data-[enabled=false]:bg-band/40";
 
 function SourceBadge({ source }: { source: "caddyfile" | "form" }) {
-  const { t } = useI18n();
+  const { t } = useMessages();
   return (
     <span
       className={`min-w-[5.25rem] rounded-sm px-2 py-0.5 text-center text-[0.8125rem] ${
@@ -170,7 +170,7 @@ function SourceBadge({ source }: { source: "caddyfile" | "form" }) {
 }
 
 function CaddyfileRow({ row }: { row: CaddyfileRowItem }) {
-  const { t } = useI18n();
+  const { t } = useMessages();
   return (
     <li className={ROW}>
       <span className="mono min-w-0 flex-[1_1_13rem] font-medium [overflow-wrap:anywhere]">
@@ -204,7 +204,7 @@ function SiteRow({
   const [enabled, setOptimisticEnabled] = useOptimistic(site.enabled);
   const [pending, startTransition] = useTransition();
   const switchId = `site-enabled-${site.id}`;
-  const { t } = useI18n();
+  const { t } = useMessages();
   const l = t.config.list;
 
   function toggle(next: boolean) {
@@ -341,7 +341,7 @@ function DeleteSiteDialog({
   const [open, setOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
-  const { t } = useI18n();
+  const { t } = useMessages();
   const l = t.config.list;
 
   function confirmDelete() {

@@ -1,7 +1,7 @@
 import { CircleAlert, CircleCheck, CircleDashed, Server } from "lucide-react";
 
-import { translateCode } from "@/i18n";
-import { getI18n } from "@/i18n/server";
+import { translateCode } from "@/messages";
+import { getMessages } from "@/messages/server";
 import { formatDateTime } from "@/lib/format";
 import { lastAppliedRevision } from "@/modules/caddy/revisions";
 import { checkCaddyRuntime } from "@/server/caddy/admin";
@@ -15,7 +15,7 @@ import { getDb } from "@/server/db";
 export async function CaddyStatusCard() {
   const [runtime, { locale, t }] = await Promise.all([
     checkCaddyRuntime(),
-    getI18n(),
+    getMessages(),
   ]);
   const c = t.settings.caddy;
   const applied = lastAppliedRevision(getDb());

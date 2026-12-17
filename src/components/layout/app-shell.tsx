@@ -3,7 +3,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 
 import logo from "@/assets/logo.png";
-import { getI18n } from "@/i18n/server";
+import { getMessages } from "@/messages/server";
 import { cn } from "@/lib/utils";
 
 import { AccountMenu } from "./account-menu";
@@ -70,7 +70,7 @@ export function BrandMark({ className }: { className?: string }) {
 }
 
 async function Brand({ instanceLabel }: { instanceLabel?: string }) {
-  const { t } = await getI18n();
+  const { t } = await getMessages();
   return (
     <Link
       href="/dashboard"

@@ -9,8 +9,8 @@ import {
   recheckApplyStatusAction,
   retryApplyAction,
 } from "@/server/caddy/apply-actions";
-import { translateCode } from "@/i18n";
-import { useI18n } from "@/i18n/client";
+import { translateCode } from "@/messages";
+import { useMessages } from "@/messages/client";
 
 import { applySentence } from "./sync-labels";
 
@@ -27,7 +27,7 @@ export function SyncActions({
   const [pending, startTransition] = useTransition();
   const [running, setRunning] = useState<"retry" | "recheck" | null>(null);
   const [message, setMessage] = useState<string | null>(null);
-  const { t } = useI18n();
+  const { t } = useMessages();
 
   function run(kind: "retry" | "recheck") {
     setRunning(kind);

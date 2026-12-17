@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 
-import { type Locale, type Messages, translateCode } from "@/i18n";
+import { type Locale, type Messages, translateCode } from "@/messages";
 import { formatDateTime } from "@/lib/format";
 import type { SyncStatus } from "@/modules/caddy/sync-status";
 

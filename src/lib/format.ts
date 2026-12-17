@@ -1,4 +1,6 @@
-import { INTL_LOCALE, type Locale } from "@/i18n/locales";
+import type { Locale } from "@/messages";
+
+const INTL_LOCALE = "en-GB";
 
 // Server time zone (TZ of the container): times are formatted server-side.
 const cache = new Map<string, Intl.DateTimeFormat | Intl.NumberFormat>();
@@ -10,7 +12,7 @@ function dateFormat(
   const key = `d${locale}${JSON.stringify(options)}`;
   let format = cache.get(key) as Intl.DateTimeFormat | undefined;
   if (!format) {
-    format = new Intl.DateTimeFormat(INTL_LOCALE[locale], options);
+    format = new Intl.DateTimeFormat(INTL_LOCALE, options);
     cache.set(key, format);
   }
   return format;
@@ -23,7 +25,7 @@ function numberFormat(
   const key = `n${locale}${JSON.stringify(options)}`;
   let format = cache.get(key) as Intl.NumberFormat | undefined;
   if (!format) {
-    format = new Intl.NumberFormat(INTL_LOCALE[locale], options);
+    format = new Intl.NumberFormat(INTL_LOCALE, options);
     cache.set(key, format);
   }
   return format;

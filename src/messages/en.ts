@@ -1,4 +1,4 @@
-/* English texts; the reference shape for every other language. */
+/* English texts. */
 
 type P = Record<string, string | number>;
 const plural = (n: number, one: string, many: string) =>
@@ -56,12 +56,10 @@ export const en = {
     system: "System",
     light: "Light",
     dark: "Dark",
-    language: "Language",
     design: "Design",
     logout: "Log out",
-    settings: "Appearance and language",
+    settings: "Appearance and design",
   },
-  languages: { en: "English", de: "Deutsch" },
   common: {
     backToOverview: "Back to overview",
     cancel: "Cancel",
@@ -130,7 +128,7 @@ export const en = {
       noUpstreams:
         "No upstream is known for these hosts yet. Proxy sites show their targets here.",
       clipped:
-        "Per-upstream data is kept for 14 days: line widths and 5xx marks at the upstreams cover at most the last 14 days, host figures the selected period.",
+        "Per-upstream data is kept for 30 days: line widths and 5xx marks at the upstreams cover at most the last 30 days, host figures the selected period.",
     },
     events: {
       heading: "Latest events",
@@ -324,7 +322,7 @@ export const en = {
       intro:
         "Which upstream answered each request, measured from Caddy's access log.",
       window: (from: string, to: string) => `Measured ${from} – ${to}`,
-      clipped: "Per-upstream data is kept for 14 days.",
+      clipped: "Per-upstream data is kept for 30 days.",
       weightsNote:
         "Weights are configuration, not measured traffic; shares are measured.",
       empty:
@@ -385,10 +383,10 @@ export const en = {
     apply: "Filter",
     reset: "Reset",
     noMatchTitle: "No matching entries",
-    noMatchText: "No requests in the last 14 days match these filters.",
+    noMatchText: "No requests in the last 30 days match these filters.",
     emptyTitle: "No logs yet",
     emptyText:
-      "Caddy requests of the last 14 days appear here once the access log is read (see the README).",
+      "Caddy requests of the last 30 days appear here once the access log is read (see the README).",
     time: "Time",
     request: "Request",
     duration: "Duration",
@@ -555,7 +553,7 @@ export const en = {
     },
     moreTitle: "More settings to come",
     moreText:
-      "Account and retention settings will live here. Appearance, language and logout are in the account menu.",
+      "Account and retention settings will live here. Appearance, design and logout are in the account menu.",
     caddy: {
       heading: "Caddy connection",
       connection: "Connection",

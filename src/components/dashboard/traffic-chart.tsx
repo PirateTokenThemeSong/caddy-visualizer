@@ -1,4 +1,4 @@
-import type { Locale, Messages } from "@/i18n";
+import type { Locale, Messages } from "@/messages";
 import { formatCount } from "@/lib/format";
 import { niceMax } from "@/components/metrics/buckets";
 import type { ChartBucket } from "@/components/metrics/requests-chart";

@@ -10,7 +10,7 @@ import {
   useState,
 } from "react";
 
-import { useI18n } from "@/i18n/client";
+import { useMessages } from "@/messages/client";
 import { formatCount } from "@/lib/format";
 import {
   centroidOf,
@@ -159,7 +159,7 @@ export function WorldMap({
   /** Active pointers, for pinching. */
   const pointers = useRef(new Map<number, { x: number; y: number }>());
   const pinchStart = useRef<{ distance: number; k: number } | null>(null);
-  const { locale, t } = useI18n();
+  const { locale, t } = useMessages();
   const v = t.visitors;
   /** The address, country or city under the pointer, for the hover card. */
   const [hover, setHover] = useState<Hover | null>(null);

@@ -5,7 +5,7 @@ import { useEffect } from "react";
 
 import { EmptyState } from "@/components/empty-state";
 import { Button } from "@/components/ui/button";
-import { useI18n } from "@/i18n/client";
+import { useMessages } from "@/messages/client";
 
 /** Loading the certificate results failed (e.g. database unavailable). Details stay in the server log. */
 export default function CertificatesError({
@@ -15,7 +15,7 @@ export default function CertificatesError({
   error: Error & { digest?: string };
   retry: () => void;
 }) {
-  const { t } = useI18n();
+  const { t } = useMessages();
   useEffect(() => {
     console.error(error);
   }, [error]);

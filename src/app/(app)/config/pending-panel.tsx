@@ -2,7 +2,7 @@
 
 import type { ReactNode } from "react";
 
-import { useI18n } from "@/i18n/client";
+import { useMessages } from "@/messages/client";
 import type {
   PendingChange,
   PendingChangeKind,
@@ -47,7 +47,7 @@ export function PendingPanel({
   /** The server-rendered `sites.caddy` preview. */
   children?: ReactNode;
 }) {
-  const { t } = useI18n();
+  const { t } = useMessages();
   const p = t.config.pending;
   const { draft } = useRouteDraft();
   const draftHost = draft.hostname.trim();

@@ -1,6 +1,6 @@
 import { inArray, not, sql } from "drizzle-orm";
 
-import { code } from "@/i18n/codes";
+import { code } from "@/messages";
 import type { Db } from "@/server/db/client";
 
 import type { ProbeResult } from "./probe";

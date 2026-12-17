@@ -11,7 +11,7 @@ import { TrafficChart } from "@/components/metrics/traffic-chart";
 import { chartMetricOf } from "@/components/metrics/traffic";
 import { StatusCodes } from "@/components/metrics/status-codes";
 import { UpstreamDistribution } from "@/components/metrics/upstream-distribution";
-import { getI18n } from "@/i18n/server";
+import { getMessages } from "@/messages/server";
 import { hostFilterValue, parseHostFilter } from "@/modules/access-log/hosts";
 import { RANGES } from "@/modules/access-log/queries";
 import {
@@ -23,7 +23,7 @@ import { getDesign } from "@/server/design";
 import ClassicMetricsPage from "./classic/classic-page";
 
 export async function generateMetadata(): Promise<Metadata> {
-  return { title: (await getI18n()).t.metrics.title };
+  return { title: (await getMessages()).t.metrics.title };
 }
 
 async function SchematicMetricsPage({ searchParams }: PageProps<"/metrics">) {
@@ -34,7 +34,7 @@ async function SchematicMetricsPage({ searchParams }: PageProps<"/metrics">) {
   const metric = chartMetricOf(params.metric);
   const [{ metrics, hosts }, { locale, t }, distribution] = await Promise.all([
     loadTrafficMetrics(range, filter),
-    getI18n(),
+    getMessages(),
     // Per upstream only for one host: shares across hosts mean nothing.
     filter.kind === "host"
       ? loadUpstreamDistribution(range, filter.host)

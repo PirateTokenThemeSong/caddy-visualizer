@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 
-import { code } from "@/i18n/codes";
+import { code } from "@/messages";
 import { requireAccess } from "@/server/auth/session";
 
 import { runCertificateCheck } from "./checks";

@@ -1,4 +1,4 @@
-import { code } from "@/i18n/codes";
+import { code } from "@/messages";
 import { type ParseResult, parsed, rejected } from "./parse-result";
 
 /** RFC 1035 limit for a full DNS name (without trailing dot). */

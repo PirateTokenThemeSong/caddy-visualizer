@@ -5,8 +5,8 @@ import { useState, useTransition } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
-import { translateCode } from "@/i18n";
-import { useI18n } from "@/i18n/client";
+import { translateCode } from "@/messages";
+import { useMessages } from "@/messages/client";
 import { checkCertificatesAction } from "@/server/certificates/actions";
 
 /** “Check now”; the action revalidates the page with the new results. */
@@ -15,7 +15,7 @@ export function CheckNow({ running }: { running: boolean }) {
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(
     null,
   );
-  const { t } = useI18n();
+  const { t } = useMessages();
   const busy = pending || running;
 
   function check() {

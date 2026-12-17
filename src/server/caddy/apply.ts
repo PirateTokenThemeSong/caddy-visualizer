@@ -8,7 +8,7 @@ import {
 } from "@/modules/caddy/apply-engine";
 import type { RevisionTrigger } from "@/modules/caddy/schema";
 import { requireAccess } from "@/server/auth/session";
-import { code } from "@/i18n/codes";
+import { code } from "@/messages";
 
 import { applyLogger, getApplyEngine } from "./engine";
 import type { ApplyOutcome } from "./site-form";

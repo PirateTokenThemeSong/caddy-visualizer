@@ -8,6 +8,7 @@ import type { Db } from "@/server/db/client";
 
 import { ipGeo } from "./geo-schema";
 import { type AccessLogEntry, parseAccessLogLine } from "./parser";
+import type { ProxyChecker } from "./visitor";
 import {
   accessLogEntries,
   ENTRY_RETENTION_MS,
@@ -53,6 +54,7 @@ export async function ingestOnce(
   now: Date = new Date(),
   /** Addresses of the batch that no lookup answered yet, for the caller to resolve. */
   onIps?: (ips: string[]) => void | Promise<void>,
+  options: { isTrustedProxy?: ProxyChecker } = {},
 ): Promise<IngestResult> {
   const result: IngestResult = {
     state: "ok",
@@ -84,7 +86,18 @@ export async function ingestOnce(
     .get();
 
   if (!cursor) {
-    await readFrom(db, path, path, identity, 0, now, result, budget, onIps);
+    await readFrom(
+      db,
+      path,
+      path,
+      identity,
+      0,
+      now,
+      result,
+      budget,
+      onIps,
+      options,
+    );
     return result;
   }
   const sameFile =
@@ -104,6 +117,7 @@ export async function ingestOnce(
       result,
       budget,
       onIps,
+      options,
     );
     return result;
   }
@@ -121,6 +135,7 @@ export async function ingestOnce(
       result,
       budget,
       onIps,
+      options,
     );
     // Not finished within this run's budget: continue there next time.
     if (!done) return result;
@@ -136,7 +151,18 @@ export async function ingestOnce(
     })
     .where(eq(ingestionCursors.path, path))
     .run();
-  await readFrom(db, path, path, identity, 0, now, result, budget, onIps);
+  await readFrom(
+    db,
+    path,
+    path,
+    identity,
+    0,
+    now,
+    result,
+    budget,
+    onIps,
+    options,
+  );
   return result;
 }
 
@@ -172,6 +198,7 @@ async function readFrom(
   result: IngestResult,
   budget: { bytes: number },
   onIps?: (ips: string[]) => void | Promise<void>,
+  options: { isTrustedProxy?: ProxyChecker } = {},
 ): Promise<boolean> {
   const handle = await open(file, "r");
   try {
@@ -191,6 +218,7 @@ async function readFrom(
         pendingLines,
         now,
         result,
+        options,
       );
       lines = [];
       consumed = 0;
@@ -239,6 +267,7 @@ function commitBatch(
   lines: string[],
   now: Date,
   result: IngestResult,
+  options: { isTrustedProxy?: ProxyChecker } = {},
 ): number {
   const entryCutoff = now.getTime() - ENTRY_RETENTION_MS;
   const rollupCutoff = now.getTime() - ROLLUP_RETENTION_MS;
@@ -246,7 +275,7 @@ function commitBatch(
   let skipped = 0;
   for (const line of lines) {
     if (line.trim() === "") continue;
-    const entry = parseAccessLogLine(line);
+    const entry = parseAccessLogLine(line, options);
     if (entry) entries.push(entry);
     else skipped++;
   }

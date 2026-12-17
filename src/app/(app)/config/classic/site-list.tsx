@@ -38,8 +38,8 @@ import {
   setSiteEnabledAction,
 } from "@/server/caddy/site-actions";
 import type { SiteActionResult } from "@/server/caddy/site-form";
-import { type Messages, translateCode } from "@/i18n";
-import { useI18n } from "@/i18n/client";
+import { type Messages, translateCode } from "@/messages";
+import { useMessages } from "@/messages/client";
 
 import {
   applySentence,
@@ -82,7 +82,7 @@ export type Feedback = { tone: Tone; text: string };
  */
 export function SiteList({ sites }: { sites: SiteListItem[] }) {
   const [feedback, setFeedback] = useState<Feedback | null>(null);
-  const { t } = useI18n();
+  const { t } = useMessages();
   const l = t.config.list;
 
   return (
@@ -123,7 +123,7 @@ function SiteRow({
   const [enabled, setOptimisticEnabled] = useOptimistic(site.enabled);
   const [pending, startTransition] = useTransition();
   const switchId = `site-enabled-${site.id}`;
-  const { t } = useI18n();
+  const { t } = useMessages();
   const l = t.config.list;
 
   function toggle(next: boolean) {
@@ -270,7 +270,7 @@ function DeleteSiteDialog({
   const [open, setOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
-  const { t } = useI18n();
+  const { t } = useMessages();
   const l = t.config.list;
 
   function confirmDelete() {

@@ -11,7 +11,7 @@ import {
   rollbackToRevision,
 } from "./apply";
 import type { ApplyOutcome } from "./site-form";
-import { getI18n } from "@/i18n/server";
+import { getMessages } from "@/messages/server";
 
 /*
  * Server Actions for the sync status: retry, rollback and re-check. Each one
@@ -35,7 +35,7 @@ export async function rollbackRevisionAction(
   if (!id.success) {
     return {
       state: "failed",
-      message: (await getI18n()).t.config.rollback.notFound,
+      message: (await getMessages()).t.config.rollback.notFound,
     };
   }
   const outcome = await rollbackToRevision(id.data);

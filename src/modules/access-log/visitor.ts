@@ -1,11 +1,42 @@
 /*
  * The visitor IP of one access log line, and whether the line went through
- * Cloudflare. Caddy only sees the Cloudflare edge as `remote_ip`, so the real
- * client is in `Cf-Connecting-Ip` — and only Cloudflare sets that header, so
- * it counts only from a Cloudflare address (checked against cloudflare.ts).
+ * Cloudflare. Caddy sees a Cloudflare edge or a local proxy (cloudflared, a
+ * sidecar) as `remote_ip`, so the real client is read from `Cf-Connecting-Ip`
+ * or `X-Forwarded-For` — but only from addresses trusted as proxies.
  */
 
 import { isCloudflare } from "./cloudflare";
+import { addressOf, compileMatcher, type RangeMatcher } from "./identity";
+
+/**
+ * Proxies on the same host or in a private network, e.g. a cloudflared
+ * tunnel, a sidecar reverse proxy or Caddy itself reached through localhost.
+ * Their forwarding headers are trusted like Cloudflare's edge.
+ */
+const LOCAL_PROXIES = [
+  "127.0.0.0/8",
+  "::1/128",
+  "10.0.0.0/8",
+  "172.16.0.0/12",
+  "192.168.0.0/16",
+  "169.254.0.0/16",
+  "fc00::/7",
+  "fe80::/10",
+].join("\n");
+
+/** Checks whether a `remote_ip` is a proxy whose headers may be trusted. */
+export type ProxyChecker = (ip: string) => boolean;
+
+/** Builds the checker from the built-in local ranges plus operator ranges. */
+export function proxyChecker(extraRanges?: string): ProxyChecker {
+  const matcher: RangeMatcher = compileMatcher(LOCAL_PROXIES, extraRanges);
+  return (ip) => {
+    if (isCloudflare(ip)) return true;
+    return matcher.matches(addressOf(ip));
+  };
+}
+
+const DEFAULT_TRUST = proxyChecker();
 
 export interface Visitor {
   /** IPv4 or IPv6 as Caddy logged it; null when the line has no usable one. */
@@ -40,18 +71,59 @@ export function normalizeIp(value: unknown): string | null {
 export function visitorOf(
   remoteIp: unknown,
   headers: Record<string, unknown> | null,
+  { isTrustedProxy = DEFAULT_TRUST }: { isTrustedProxy?: ProxyChecker } = {},
 ): Visitor {
   const remote = normalizeIp(remoteIp);
-  const edge = remote !== null && isCloudflare(remote);
-  if (!edge) return { ip: remote, viaCloudflare: false };
+  if (remote === null) return { ip: null, viaCloudflare: false };
+  const edge = isCloudflare(remote);
+  if (!isTrustedProxy(remote)) return { ip: remote, viaCloudflare: false };
   const header = headerValue(headers, "Cf-Connecting-Ip");
-  const forwarded = header !== null ? normalizeIp(header.split(",")[0]) : null;
+  const forwarded = header !== null ? firstIp(header) : null;
   if (forwarded !== null) return { ip: forwarded, viaCloudflare: true };
-  // `X-Forwarded-For` on a Cloudflare-fronted host is the same client, but a
-  // client may append it, so only the first (leftmost) entry is used.
+  // Cloudflare's edge (or cloudflared) forwards the country and ray headers;
+  // their presence identifies the hop as Cloudflare even when the tunnel sends
+  // the client only in `X-Forwarded-For`.
+  const cloudflare = edge || hasCloudflareHeaders(headers);
   const xff = headerValue(headers, "X-Forwarded-For");
-  const first = xff !== null ? normalizeIp(xff.split(",")[0]) : null;
-  return { ip: first ?? remote, viaCloudflare: true };
+  const first = xff !== null ? clientFromForwarded(xff, isTrustedProxy) : null;
+  return { ip: first ?? remote, viaCloudflare: cloudflare };
+}
+
+/** First usable address of a comma-separated header value. */
+function firstIp(value: string): string | null {
+  for (const part of value.split(",")) {
+    const ip = normalizeIp(part);
+    if (ip !== null) return ip;
+  }
+  return null;
+}
+
+/**
+ * Picks the client from `X-Forwarded-For` right to left, skipping trusted
+ * proxies, so a client cannot prepend a fake address to the chain.
+ */
+function clientFromForwarded(
+  value: string,
+  isTrustedProxy: ProxyChecker,
+): string | null {
+  const chain = value
+    .split(",")
+    .map((part) => normalizeIp(part))
+    .filter((ip): ip is string => ip !== null);
+  for (let i = chain.length - 1; i >= 0; i -= 1) {
+    const ip = chain[i]!;
+    if (!isTrustedProxy(ip)) return ip;
+  }
+  return chain[0] ?? null;
+}
+
+function hasCloudflareHeaders(
+  headers: Record<string, unknown> | null,
+): boolean {
+  return (
+    headerValue(headers, "Cf-Ray") !== null ||
+    headerValue(headers, "Cf-Ipcountry") !== null
+  );
 }
 
 /** Header names are case-insensitive in the log; the first match wins. */

@@ -2,7 +2,7 @@ import { readFile } from "node:fs/promises";
 import { basename } from "node:path";
 
 import { createMutex } from "@/lib/mutex";
-import { code } from "@/i18n/codes";
+import { code } from "@/messages";
 import { sha256Of } from "@/lib/sha256";
 import type { Db } from "@/server/db/client";
 
@@ -133,7 +133,7 @@ export interface ApplyEngine {
   instanceLockFailure(): InstanceLockFailure | null;
 }
 
-/** Message codes (see src/i18n); stored as `errorMessage`, translated for display. */
+/** Message codes (see src/messages); stored as `errorMessage`, translated for display. */
 export const APPLY_MESSAGES = {
   mainUnreadable: code("apply.mainUnreadable"),
   staging: code("apply.staging"),

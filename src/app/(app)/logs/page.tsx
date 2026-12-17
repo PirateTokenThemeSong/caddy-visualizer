@@ -5,7 +5,7 @@ import Link from "next/link";
 import { EmptyState } from "@/components/empty-state";
 import { HostFilterField } from "@/components/host-filter-field";
 import { Button } from "@/components/ui/button";
-import { getI18n } from "@/i18n/server";
+import { getMessages } from "@/messages/server";
 import { formatBytes, formatLogTime, formatMs } from "@/lib/format";
 import { hostFilterValue, parseHostFilter } from "@/modules/access-log/hosts";
 import { STATUS_CLASSES, type StatusClass } from "@/modules/access-log/queries";
@@ -15,7 +15,7 @@ import { getDesign } from "@/server/design";
 import ClassicLogsPage from "./classic/classic-page";
 
 export async function generateMetadata(): Promise<Metadata> {
-  return { title: (await getI18n()).t.logs.title };
+  return { title: (await getMessages()).t.logs.title };
 }
 
 const PAGE_SIZE = 100;
@@ -29,7 +29,7 @@ const STATUS_TONE: Record<StatusClass, string> = {
 
 async function SchematicLogsPage({ searchParams }: PageProps<"/logs">) {
   const params = await searchParams;
-  const { locale, t } = await getI18n();
+  const { locale, t } = await getMessages();
   const l = t.logs;
   const filter = parseHostFilter(params.host);
   const host = hostFilterValue(filter);

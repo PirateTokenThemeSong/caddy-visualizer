@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 
 import { chartMetricOf, type ChartMetric } from "@/components/metrics/traffic";
-import { useI18n } from "@/i18n/client";
+import { useMessages } from "@/messages/client";
 
 /**
  * Requests/Traffic toggle of the chart card. Two links, so the choice lives in
@@ -12,7 +12,7 @@ import { useI18n } from "@/i18n/client";
  * linked, and the back button undoes the switch.
  */
 export function MetricSwitch() {
-  const { t } = useI18n();
+  const { t } = useMessages();
   const pathname = usePathname();
   const search = useSearchParams();
   const current = chartMetricOf(search.get("metric"));

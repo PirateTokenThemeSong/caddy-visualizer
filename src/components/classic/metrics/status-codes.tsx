@@ -1,6 +1,6 @@
 import { STATUS_CODES } from "node:http";
 
-import { getI18n } from "@/i18n/server";
+import { getMessages } from "@/messages/server";
 import { formatCount, formatPercent } from "@/lib/format";
 import {
   classOf,
@@ -29,7 +29,7 @@ export async function StatusCodes({
   /** Tooltip label per series bucket. */
   labels: string[];
 }) {
-  const { locale, t } = await getI18n();
+  const { locale, t } = await getMessages();
   const s = t.metrics.status;
   const count = (n: number) => formatCount(n, locale);
   const total = metrics.totals.requests;

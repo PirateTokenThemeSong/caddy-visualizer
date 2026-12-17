@@ -2,14 +2,14 @@ import { ArrowLeft, CircleAlert, TriangleAlert } from "lucide-react";
 import Link from "next/link";
 
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { getI18n } from "@/i18n/server";
+import { getMessages } from "@/messages/server";
 import { loadCaddyfileEditorStatus } from "@/server/caddy/caddyfile";
 
 import { CaddyfileEditor } from "./caddyfile-editor";
 
 export default async function CaddyfilePage() {
   const status = await loadCaddyfileEditorStatus();
-  const { t } = await getI18n();
+  const { t } = await getMessages();
   const c = t.caddyfile;
 
   return (

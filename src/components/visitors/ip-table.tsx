@@ -3,7 +3,7 @@ import Link from "next/link";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { getI18n } from "@/i18n/server";
+import { getMessages } from "@/messages/server";
 import { formatCount, formatLogTime, formatPercent } from "@/lib/format";
 import { countryFlagOf } from "@/lib/world-map/countries";
 import type { Range } from "@/modules/access-log/queries";
@@ -44,7 +44,7 @@ export async function IpTable({
   view: VisitorView;
   host: string | null;
 }) {
-  const { locale, t } = await getI18n();
+  const { locale, t } = await getMessages();
   const v = t.visitors;
   const pageCount = Math.max(1, Math.ceil(total / query.pageSize));
   const from = total === 0 ? 0 : (query.page - 1) * query.pageSize + 1;

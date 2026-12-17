@@ -4,7 +4,7 @@
  * request line that are read; headers, query string and user agent are not.
  */
 
-import { visitorOf } from "./visitor";
+import { visitorOf, type ProxyChecker } from "./visitor";
 
 export interface AccessLogEntry {
   /** Epoch milliseconds (UTC). */
@@ -35,7 +35,10 @@ const MAX_HOST_LENGTH = 253;
 const UPSTREAM = /^(?:\[[0-9a-f:.]+\]|[a-z0-9._-]{1,253}):[0-9]{1,5}$/;
 
 /** `null` for anything that is not a well-formed access log entry. */
-export function parseAccessLogLine(line: string): AccessLogEntry | null {
+export function parseAccessLogLine(
+  line: string,
+  { isTrustedProxy }: { isTrustedProxy?: ProxyChecker } = {},
+): AccessLogEntry | null {
   let value: unknown;
   try {
     value = JSON.parse(line);
@@ -69,7 +72,7 @@ export function parseAccessLogLine(line: string): AccessLogEntry | null {
   const duration = value.duration;
   const size = value.size;
   const headers = headersOf(request);
-  const visitor = visitorOf(request.remote_ip, headers);
+  const visitor = visitorOf(request.remote_ip, headers, { isTrustedProxy });
   const claimed = visitor.viaCloudflare
     ? headerOf(headers, "Cf-Ipcountry")
     : null;

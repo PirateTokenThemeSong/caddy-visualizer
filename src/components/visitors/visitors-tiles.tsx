@@ -1,4 +1,4 @@
-import { getI18n } from "@/i18n/server";
+import { getMessages } from "@/messages/server";
 import { formatCount, formatPercent } from "@/lib/format";
 import type { VisitorsReport } from "@/modules/access-log/visitors";
 
@@ -17,7 +17,7 @@ export async function VisitorsTiles({
     city: { state: "off" | "missing" | "ready" };
   };
 }) {
-  const { locale, t } = await getI18n();
+  const { locale, t } = await getMessages();
   const v = t.visitors;
   const cityReady = geo.city.state === "ready";
   const tiles = [

@@ -2,7 +2,7 @@ import { CircleAlert, FileCode } from "lucide-react";
 
 import { CaddyfileCode } from "@/components/caddyfile-code";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { type Locale, type Messages, translateCode } from "@/i18n";
+import { type Locale, type Messages, translateCode } from "@/messages";
 import { formatDateTime } from "@/lib/format";
 import type { SitesPreview } from "@/modules/caddy/overview";
 import type { SyncStatus } from "@/modules/caddy/sync-status";

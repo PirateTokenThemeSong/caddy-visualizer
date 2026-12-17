@@ -10,7 +10,7 @@ import {
 } from "@/modules/auth/credentials";
 import { LoginThrottle } from "@/modules/auth/login-throttle";
 import { createSession, invalidateSessionToken } from "@/modules/auth/sessions";
-import { getI18n } from "@/i18n/server";
+import { getMessages } from "@/messages/server";
 import { getDb } from "@/server/db";
 
 import { clientIpFrom } from "./client-ip";
@@ -44,7 +44,7 @@ export async function loginAction(
 ): Promise<LoginState> {
   // No password check and no session while the reverse proxy authenticates.
   if (authDisabled()) redirect("/");
-  const { t } = await getI18n();
+  const { t } = await getMessages();
   const rawUsername = formData.get("username");
   const username =
     typeof rawUsername === "string" ? rawUsername.slice(0, 128) : "";

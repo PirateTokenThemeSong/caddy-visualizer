@@ -4,7 +4,7 @@ import { and, asc, eq } from "drizzle-orm";
 
 import type { Db } from "@/server/db/client";
 
-import { code } from "@/i18n/codes";
+import { code } from "@/messages";
 
 import { hashBasicAuthPassword } from "./basic-auth-hash";
 import {

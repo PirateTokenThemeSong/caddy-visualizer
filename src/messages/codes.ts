@@ -1,10 +1,10 @@
-import type { Messages } from "./messages/en";
+import type { Messages } from "./en";
 
 /*
  * Messages that cross layers (domain modules, stored revisions, Server
- * Actions) travel as codes and are translated where they are shown. A text
- * that is not a known code (an older stored message, Caddy's own error text)
- * is shown as it is.
+ * Actions) travel as codes and are resolved where they are shown. A text that
+ * is not a known code (an older stored message, Caddy's own error text) is
+ * shown as it is.
  */
 
 export type CodeKey = keyof Messages["codes"];

@@ -2,7 +2,7 @@ import { z } from "zod";
 
 import type { Db } from "@/server/db/client";
 
-import { code } from "@/i18n/codes";
+import { code } from "@/messages";
 
 import { validateSiteConfig } from "./contracts";
 import { type GeneratedSitesCaddy, generateSitesCaddy } from "./generator";

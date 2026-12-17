@@ -2,7 +2,7 @@ import { ChevronDown } from "lucide-react";
 import type { ReactNode } from "react";
 
 import { CertificateStatusBadge } from "@/components/certificates/certificate-status";
-import { type Locale, type Messages, translateCode } from "@/i18n";
+import { type Locale, type Messages, translateCode } from "@/messages";
 import { formatDate, formatDateTime } from "@/lib/format";
 import type { CertificateView } from "@/modules/certificates/status";
 

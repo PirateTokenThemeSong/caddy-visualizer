@@ -1,12 +1,12 @@
 "use client";
 
-import { useI18n } from "@/i18n/client";
+import { useMessages } from "@/messages/client";
 
 import { DesignSwitcher } from "./design-switcher";
 
 /** The design choice as a Settings card; the same in both designs. */
 export function DesignSection() {
-  const { t } = useI18n();
+  const { t } = useMessages();
   return (
     <section
       aria-labelledby="design-heading"

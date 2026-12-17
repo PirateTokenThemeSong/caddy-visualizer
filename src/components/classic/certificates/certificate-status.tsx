@@ -10,7 +10,7 @@ import {
 } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
-import type { Messages } from "@/i18n";
+import type { Messages } from "@/messages";
 import type {
   CertificateStatus,
   CertificateView,

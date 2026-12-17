@@ -1,10 +1,11 @@
 import { ingestOnce, pruneAccessLog } from "@/modules/access-log/ingest";
+import { proxyChecker } from "@/modules/access-log/visitor";
 import { getDb } from "@/server/db";
 import { getEnv } from "@/server/env";
 
 import { instanceLockFailure } from "../caddy/engine";
 import { geoFolder, refreshGeoDatabases, resolvePlaces } from "./geo";
-import { code } from "@/i18n/codes";
+import { code } from "@/messages";
 
 /*
  * Reads Caddy's access log every few seconds inside the web process (no
@@ -68,6 +69,7 @@ export function startIngestion(log: Pick<Console, "info" | "warn">): void {
   let lastPrune = 0;
   let lastGeoCheck = 0;
   let lastState: IngestionStatus["state"] = "idle";
+  const checker = proxyChecker(getEnv().TRUSTED_PROXIES);
 
   const run = async () => {
     if (running) return;
@@ -87,12 +89,18 @@ export function startIngestion(log: Pick<Console, "info" | "warn">): void {
       const db = getDb();
       const env = getEnv();
       const folder = geoFolder(env.DATABASE_PATH, env.GEOIP_DIR);
-      const result = await ingestOnce(db, path, new Date(), async (ips) => {
-        const places = await resolvePlaces(db, folder, ips, {
-          city: env.GEOIP_CITY,
-        });
-        status.resolvedIps += places.size;
-      });
+      const result = await ingestOnce(
+        db,
+        path,
+        new Date(),
+        async (ips) => {
+          const places = await resolvePlaces(db, folder, ips, {
+            city: env.GEOIP_CITY,
+          });
+          status.resolvedIps += places.size;
+        },
+        { isTrustedProxy: checker },
+      );
       status.state = result.state;
       status.lastStored = result.stored;
       status.message = result.gap ? code("ingestion.gap") : undefined;

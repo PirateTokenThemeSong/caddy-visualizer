@@ -12,8 +12,8 @@ import { chartBuckets } from "@/components/classic/metrics/buckets";
 import { RequestsChart } from "@/components/classic/metrics/requests-chart";
 import { StatTiles } from "@/components/classic/metrics/stat-tiles";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { translateCode } from "@/i18n";
-import { getI18n } from "@/i18n/server";
+import { translateCode } from "@/messages";
+import { getMessages } from "@/messages/server";
 import { loadTrafficMetrics } from "@/server/access-log/queries";
 import { summarize } from "@/modules/certificates/status";
 import { loadRunningSites } from "@/server/caddy/admin";
@@ -25,7 +25,7 @@ export default async function DashboardPage() {
   const [running, traffic, { locale, t }] = await Promise.all([
     loadRunningSites(),
     loadTrafficMetrics("24h"),
-    getI18n(),
+    getMessages(),
   ]);
   const d = t.dashboard;
   // Stored results for the sites just read; no handshake on page view.

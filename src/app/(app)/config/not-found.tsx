@@ -3,10 +3,10 @@ import Link from "next/link";
 
 import { EmptyState } from "@/components/empty-state";
 import { Button } from "@/components/ui/button";
-import { getI18n } from "@/i18n/server";
+import { getMessages } from "@/messages/server";
 
 export default async function SiteNotFound() {
-  const { t } = await getI18n();
+  const { t } = await getMessages();
   return (
     <EmptyState
       icon={SearchX}

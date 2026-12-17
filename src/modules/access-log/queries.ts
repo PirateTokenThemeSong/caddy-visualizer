@@ -299,7 +299,7 @@ export interface UpstreamMetrics {
   /** The measured window (epoch ms): `from` up to `to` (now). */
   from: number;
   to: number;
-  /** The window is shorter than the range: entries are kept 14 days. */
+  /** The window is shorter than the range: entries are kept 30 days. */
   clipped: boolean;
   /** Bucket labels (local hours or dates) of the series. */
   labels: string[];

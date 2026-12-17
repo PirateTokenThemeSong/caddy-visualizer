@@ -7,8 +7,8 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
-import { translateCode } from "@/i18n";
-import { useI18n } from "@/i18n/client";
+import { translateCode } from "@/messages";
+import { useMessages } from "@/messages/client";
 import { canAdd, type CaddyfileSite } from "@/modules/caddy/caddyfile-sites";
 import { enableAccessLogAction } from "@/server/caddy/access-log-actions";
 
@@ -28,7 +28,7 @@ export function CaddyfileAccessLog({
   baseSha256: string;
   snippetDefined: boolean;
 }) {
-  const { t } = useI18n();
+  const { t } = useMessages();
   const a = t.config.accessLog;
   const [selected, setSelected] = useState<number[]>([]);
   const [feedback, setFeedback] = useState<Feedback | null>(null);

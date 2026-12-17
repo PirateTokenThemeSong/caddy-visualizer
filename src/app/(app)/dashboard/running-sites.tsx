@@ -3,13 +3,13 @@ import Link from "next/link";
 
 import { Badge } from "@/components/ui/badge";
 import type { SiteTarget } from "@/modules/caddy/site-inventory";
-import type { Messages } from "@/i18n";
-import { getI18n } from "@/i18n/server";
+import type { Messages } from "@/messages";
+import { getMessages } from "@/messages/server";
 import type { OverviewSite } from "@/server/caddy/admin";
 
 /** Sites Caddy runs right now, as cards (mobile first). */
 export async function RunningSites({ sites }: { sites: OverviewSite[] }) {
-  const { t } = await getI18n();
+  const { t } = await getMessages();
   const r = t.runningSites;
   return (
     <ul className="grid gap-3 md:grid-cols-2">

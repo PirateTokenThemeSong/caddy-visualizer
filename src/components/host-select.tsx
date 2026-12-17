@@ -9,7 +9,7 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
-import { useI18n } from "@/i18n/client";
+import { useMessages } from "@/messages/client";
 import {
   HOST_FILTER_UNSERVED,
   HOST_FILTER_VALID,
@@ -33,7 +33,7 @@ export function HostSelect({
   onChange: (host: string | null) => void;
   id?: string;
 }) {
-  const { t } = useI18n();
+  const { t } = useMessages();
   const h = t.hosts;
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState("");

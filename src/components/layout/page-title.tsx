@@ -4,7 +4,7 @@ import { usePathname } from "next/navigation";
 
 import { useDesign } from "@/components/design/design-provider";
 import { findActiveNavItem } from "@/config/navigation";
-import { useI18n } from "@/i18n/client";
+import { useMessages } from "@/messages/client";
 
 /**
  * The section as the page's main heading: a large display title with a short
@@ -12,7 +12,7 @@ import { useI18n } from "@/i18n/client";
  */
 export function PageHeader() {
   const pathname = usePathname();
-  const { t } = useI18n();
+  const { t } = useMessages();
   const { design } = useDesign();
   const item = findActiveNavItem(pathname);
   if (!item) return <h1 className="sr-only">{t.app.name}</h1>;

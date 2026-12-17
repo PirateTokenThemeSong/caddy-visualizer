@@ -3,7 +3,7 @@
 import { useState } from "react";
 
 import { MetricSwitch } from "@/components/metrics/metric-switch";
-import { useI18n } from "@/i18n/client";
+import { useMessages } from "@/messages/client";
 import { formatCount } from "@/lib/format";
 
 export interface ChartBucket {
@@ -31,7 +31,7 @@ export function RequestsChart({
   buckets: ChartBucket[];
 }) {
   const [active, setActive] = useState<number | null>(null);
-  const { locale, t } = useI18n();
+  const { locale, t } = useMessages();
   const c = t.metrics.chart;
   const count = (n: number) => formatCount(n, locale);
   const max = niceMax(Math.max(0, ...buckets.map((b) => b.requests)));

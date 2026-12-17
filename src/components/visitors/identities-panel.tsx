@@ -18,7 +18,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Spinner } from "@/components/ui/spinner";
-import { useI18n } from "@/i18n/client";
+import { useMessages } from "@/messages/client";
 import { formatCount } from "@/lib/format";
 import type {
   IdentityFormResult,
@@ -38,7 +38,7 @@ import {
  * is refreshed daily by the server.
  */
 export function IdentitiesPanel({ items }: { items: IdentityView[] }) {
-  const { t } = useI18n();
+  const { t } = useMessages();
   const v = t.visitors.identities;
   const [adding, setAdding] = useState(false);
   const [editing, setEditing] = useState<number | null>(null);
@@ -98,7 +98,7 @@ function IdentityRow({
   item: IdentityView;
   onEdit: () => void;
 }) {
-  const { locale, t } = useI18n();
+  const { locale, t } = useMessages();
   const v = t.visitors.identities;
   const [pending, startTransition] = useTransition();
   const [message, setMessage] = useState<IdentityFormResult | null>(null);
@@ -182,7 +182,7 @@ function IdentityRow({
 }
 
 function DeleteIdentity({ item }: { item: IdentityView }) {
-  const { t } = useI18n();
+  const { t } = useMessages();
   const v = t.visitors.identities;
   const [open, setOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -236,7 +236,7 @@ function IdentityForm({
   item?: IdentityView;
   onDone: () => void;
 }) {
-  const { t } = useI18n();
+  const { t } = useMessages();
   const v = t.visitors.identities;
   const [pending, startTransition] = useTransition();
   const [result, setResult] = useState<IdentityFormResult | null>(null);

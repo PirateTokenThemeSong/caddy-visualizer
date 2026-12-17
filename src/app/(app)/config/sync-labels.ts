@@ -7,7 +7,7 @@ import {
   TriangleAlert,
 } from "lucide-react";
 
-import type { Messages } from "@/i18n";
+import type { Messages } from "@/messages";
 import type { RevisionStatus } from "@/modules/caddy/schema";
 import type { SyncState } from "@/modules/caddy/sync-status";
 import type { ApplyOutcome } from "@/server/caddy/site-form";

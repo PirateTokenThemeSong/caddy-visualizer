@@ -1,4 +1,4 @@
-import { getI18n } from "@/i18n/server";
+import { getMessages } from "@/messages/server";
 import {
   formatBytes,
   formatCount,
@@ -17,7 +17,7 @@ export async function StatTiles({
 }: {
   metrics: Pick<Metrics, "range" | "totals" | "previous">;
 }) {
-  const { locale, t } = await getI18n();
+  const { locale, t } = await getMessages();
   const m = t.metrics.tiles;
   const { totals, range } = metrics;
   const before = metrics.previous.totals;

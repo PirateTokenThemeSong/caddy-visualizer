@@ -14,7 +14,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
-import { useI18n } from "@/i18n/client";
+import { useMessages } from "@/messages/client";
 import {
   BACKENDS_MAX,
   COOKIE_NAME_MAX_LENGTH,
@@ -64,7 +64,7 @@ export function LoadBalancingFields({
   /** Translated error of a field. */
   errorFor: (key: LbFieldKey) => string | undefined;
 }) {
-  const { t } = useI18n();
+  const { t } = useMessages();
   const l = t.config.editor.lb;
   const { enabled, input } = value;
   // Stable React keys for the rows; rows move and are removed from the middle.

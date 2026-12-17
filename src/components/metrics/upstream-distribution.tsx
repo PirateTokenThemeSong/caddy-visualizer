@@ -1,6 +1,6 @@
 import { CircleCheck, CircleDashed, CircleMinus, CircleX } from "lucide-react";
 
-import { getI18n } from "@/i18n/server";
+import { getMessages } from "@/messages/server";
 import {
   formatCount,
   formatDateTime,
@@ -31,7 +31,7 @@ export async function UpstreamDistribution({
 }: {
   distribution: Distribution;
 }) {
-  const { locale, t } = await getI18n();
+  const { locale, t } = await getMessages();
   const u = t.metrics.upstreams;
   const { metrics, configured, health } = distribution;
   const rows = distributionRows(

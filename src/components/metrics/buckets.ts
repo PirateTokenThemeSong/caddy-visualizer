@@ -1,4 +1,4 @@
-import type { Locale, Messages } from "@/i18n";
+import type { Locale, Messages } from "@/messages";
 import { formatDate } from "@/lib/format";
 import type { Metrics } from "@/modules/access-log/queries";
 

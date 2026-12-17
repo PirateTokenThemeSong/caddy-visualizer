@@ -2,8 +2,8 @@
 
 import { revalidatePath } from "next/cache";
 
-import { code } from "@/i18n/codes";
-import { getI18n } from "@/i18n/server";
+import { code } from "@/messages";
+import { getMessages } from "@/messages/server";
 import { lineDiff } from "@/lib/line-diff";
 import { sha256Of } from "@/lib/sha256";
 import { normalizeCaddyfile } from "@/modules/caddy/main-caddyfile";
@@ -69,7 +69,7 @@ export async function caddyfileEditorAction(
     });
   }
   if (content === file)
-    return state(error((await getI18n()).t.caddyfile.nothingToSave));
+    return state(error((await getMessages()).t.caddyfile.nothingToSave));
 
   const outcome = await applyCaddyfile(content, baseSha256);
   revalidatePath("/config", "layout");

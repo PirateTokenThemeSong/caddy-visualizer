@@ -1,6 +1,6 @@
 import { ArrowDownRight, ArrowRight, ArrowUpRight } from "lucide-react";
 
-import type { Locale, Messages } from "@/i18n";
+import type { Locale, Messages } from "@/messages";
 import { formatChange } from "@/lib/format";
 import type { Range } from "@/modules/access-log/queries";
 import type { Trend } from "@/modules/access-log/trends";

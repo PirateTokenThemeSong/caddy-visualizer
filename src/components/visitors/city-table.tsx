@@ -1,6 +1,6 @@
 import Link from "next/link";
 
-import { getI18n } from "@/i18n/server";
+import { getMessages } from "@/messages/server";
 import { formatCount } from "@/lib/format";
 import { countryFlagOf } from "@/lib/world-map/countries";
 import type { CityRow } from "@/modules/access-log/visitors";
@@ -19,7 +19,7 @@ export async function CityTable({
   /** Explains an empty table, e.g. that the city database is off. */
   emptyText: string;
 }) {
-  const { locale, t } = await getI18n();
+  const { locale, t } = await getMessages();
   const v = t.visitors;
   const max = Math.max(1, ...cities.map((row) => row.requests));
   return (

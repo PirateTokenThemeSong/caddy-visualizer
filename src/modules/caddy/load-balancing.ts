@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { code } from "@/i18n/codes";
+import { code } from "@/messages";
 
 import { formatUpstream, parseUpstream } from "./upstream";
 import { parseHeaderName } from "./upstream-headers";

@@ -2,7 +2,7 @@
 
 import { type KeyboardEvent, type PointerEvent, useState } from "react";
 
-import { useI18n } from "@/i18n/client";
+import { useMessages } from "@/messages/client";
 import { formatCount } from "@/lib/format";
 
 /**
@@ -26,7 +26,7 @@ export function MiniColumns({
   className?: string;
 }) {
   const [active, setActive] = useState<number | null>(null);
-  const { locale } = useI18n();
+  const { locale } = useMessages();
   const max = Math.max(0, ...values);
 
   const fromPointer = (event: PointerEvent<HTMLDivElement>) => {

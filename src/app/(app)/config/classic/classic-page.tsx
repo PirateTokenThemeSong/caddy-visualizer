@@ -8,8 +8,8 @@ import {
 import Link from "next/link";
 
 import { Button } from "@/components/ui/button";
-import type { Messages } from "@/i18n";
-import { getI18n } from "@/i18n/server";
+import type { Messages } from "@/messages";
+import { getMessages } from "@/messages/server";
 import { formatDateTime } from "@/lib/format";
 import { sha256Of } from "@/lib/sha256";
 import { listCaddyfileSites } from "@/modules/caddy/caddyfile-sites";
@@ -43,7 +43,7 @@ export default async function ConfigPage({
   searchParams,
 }: PageProps<"/config">) {
   await requireAccess();
-  const { locale, t } = await getI18n();
+  const { locale, t } = await getMessages();
   const c = t.config;
   const db = getDb();
   const configured = isCaddyConfigured();

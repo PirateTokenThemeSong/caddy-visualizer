@@ -9,14 +9,14 @@ import { CityTable } from "@/components/visitors/city-table";
 import { CountryTable } from "@/components/visitors/country-table";
 import { IpTable } from "@/components/visitors/ip-table";
 import { WorldMap } from "@/components/visitors/world-map";
-import { getI18n } from "@/i18n/server";
+import { getMessages } from "@/messages/server";
 import { hostFilterValue, parseHostFilter } from "@/modules/access-log/hosts";
 import { RANGES } from "@/modules/access-log/queries";
 import { VISITOR_VIEWS, type VisitorView } from "@/modules/access-log/visitors";
 import { loadVisitorsReport } from "@/server/access-log/visitors";
 
 export async function generateMetadata(): Promise<Metadata> {
-  return { title: (await getI18n()).t.visitors.title };
+  return { title: (await getMessages()).t.visitors.title };
 }
 
 export default async function VisitorsPage({
@@ -29,7 +29,7 @@ export default async function VisitorsPage({
     ("countries" as VisitorView);
   const filter = parseHostFilter(params.host);
   const host = hostFilterValue(filter);
-  const { locale, t } = await getI18n();
+  const { locale, t } = await getMessages();
   const { report, hosts, geo, identities } = await loadVisitorsReport({
     range,
     filter,

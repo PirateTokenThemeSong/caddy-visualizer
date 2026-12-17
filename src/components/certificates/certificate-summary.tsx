@@ -1,4 +1,4 @@
-import type { Locale, Messages } from "@/i18n";
+import type { Locale, Messages } from "@/messages";
 import { formatCount } from "@/lib/format";
 import type { CertificateSummary } from "@/modules/certificates/status";
 import { cn } from "@/lib/utils";

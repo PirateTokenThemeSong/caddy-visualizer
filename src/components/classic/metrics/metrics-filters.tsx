@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 
 import { HostSelect } from "@/components/host-select";
 import type { ChartMetric } from "@/components/metrics/traffic";
-import { useI18n } from "@/i18n/client";
+import { useMessages } from "@/messages/client";
 import type { HostOption } from "@/modules/access-log/hosts";
 import { RANGES, type Range } from "@/modules/access-log/queries";
 
@@ -23,7 +23,7 @@ export function MetricsFilters({
   hosts: HostOption[];
 }) {
   const router = useRouter();
-  const { t } = useI18n();
+  const { t } = useMessages();
   const href = (next: { range?: Range; host?: string | null }) => {
     const params = new URLSearchParams();
     params.set("range", next.range ?? range);

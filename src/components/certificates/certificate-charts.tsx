@@ -1,4 +1,4 @@
-import type { Locale, Messages } from "@/i18n";
+import type { Locale, Messages } from "@/messages";
 import { formatCount, formatDate, formatPercent } from "@/lib/format";
 import {
   byExpiry,

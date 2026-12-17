@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { getI18n } from "@/i18n/server";
+import { getMessages } from "@/messages/server";
 import { loadCaddyfileEditorStatus } from "@/server/caddy/caddyfile";
 
 import { CaddyfileEditor } from "./caddyfile-editor";
@@ -12,12 +12,12 @@ import { getDesign } from "@/server/design";
 import ClassicCaddyfilePage from "./classic/classic-page";
 
 export async function generateMetadata(): Promise<Metadata> {
-  return { title: (await getI18n()).t.caddyfile.title };
+  return { title: (await getMessages()).t.caddyfile.title };
 }
 
 async function SchematicCaddyfilePage() {
   const status = await loadCaddyfileEditorStatus();
-  const { t } = await getI18n();
+  const { t } = await getMessages();
   const c = t.caddyfile;
 
   return (

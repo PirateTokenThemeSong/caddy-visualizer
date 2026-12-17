@@ -4,6 +4,7 @@ import { posix } from "node:path";
 import { z } from "zod";
 
 import { parseCaddyAdminAddress } from "@/modules/caddy/admin-api";
+import { formatRangeList, parseRangeList } from "@/modules/access-log/identity";
 import { CADDYFILE_PATH_PATTERN } from "@/modules/caddy/main-caddyfile";
 
 const emptyToUndefined = (value: unknown) => (value === "" ? undefined : value);
@@ -106,6 +107,36 @@ const envSchema = z.object({
    * off for both databases.
    */
   GEOIP_DIR: z.preprocess(emptyToUndefined, z.string().trim().optional()),
+  /**
+   * Extra reverse proxies or tunnel clients whose forwarding headers may be
+   * trusted, as comma-separated addresses or CIDRs. Local and private network
+   * proxies (cloudflared, sidecars, localhost) and Cloudflare's edge are
+   * always trusted.
+   */
+  TRUSTED_PROXIES: z.preprocess(
+    emptyToUndefined,
+    z
+      .string()
+      .transform((value, ctx) => {
+        const parsed = parseRangeList(value);
+        if (parsed.errors.length > 0) {
+          ctx.addIssue({
+            code: "custom",
+            message: `not an address or a CIDR: ${parsed.errors.join(", ")}`,
+          });
+          return z.NEVER;
+        }
+        if (parsed.truncated) {
+          ctx.addIssue({
+            code: "custom",
+            message: "too many ranges",
+          });
+          return z.NEVER;
+        }
+        return formatRangeList(parsed.ranges);
+      })
+      .optional(),
+  ),
   /**
    * Download the city database as well (59 MiB compressed, 119 MiB on disk).
    * `false` keeps country-only lookups: the Visitors page then shows the

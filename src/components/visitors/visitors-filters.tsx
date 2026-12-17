@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 
 import { HostSelect } from "@/components/host-select";
-import { useI18n } from "@/i18n/client";
+import { useMessages } from "@/messages/client";
 import type { HostOption } from "@/modules/access-log/hosts";
 import { RANGES, type Range } from "@/modules/access-log/queries";
 import { VISITOR_VIEWS, type VisitorView } from "@/modules/access-log/visitors";
@@ -38,7 +38,7 @@ export function VisitorsFilters({
   };
 }) {
   const router = useRouter();
-  const { t } = useI18n();
+  const { t } = useMessages();
   const v = t.visitors;
   const href = (next: {
     range?: Range;

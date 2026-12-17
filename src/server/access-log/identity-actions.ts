@@ -12,7 +12,7 @@ import {
   updateIdentity,
 } from "@/modules/access-log/identities";
 import { MAX_NAME } from "@/modules/access-log/identity";
-import { getI18n } from "@/i18n/server";
+import { getMessages } from "@/messages/server";
 import { requireAccess } from "@/server/auth/session";
 import { getDb } from "@/server/db";
 
@@ -39,7 +39,7 @@ export async function saveIdentityAction(
   input: IdentityFormInput,
 ): Promise<IdentityFormResult> {
   await requireAccess();
-  const { t } = await getI18n();
+  const { t } = await getMessages();
   const texts = t.visitors.identities;
 
   const id = input.id === null ? null : Number(input.id);
@@ -107,7 +107,7 @@ export async function deleteIdentityAction(
   id: number,
 ): Promise<IdentityFormResult> {
   await requireAccess();
-  const { t } = await getI18n();
+  const { t } = await getMessages();
   const deleted = deleteIdentity(getDb(), Number(id));
   revalidatePath("/visitors");
   return deleted
@@ -119,7 +119,7 @@ export async function refreshIdentityAction(
   id: number,
 ): Promise<IdentityFormResult> {
   await requireAccess();
-  const { t } = await getI18n();
+  const { t } = await getMessages();
   const texts = t.visitors.identities;
   const fetched = await refreshIdentitySource(getDb(), Number(id), {
     log: console,

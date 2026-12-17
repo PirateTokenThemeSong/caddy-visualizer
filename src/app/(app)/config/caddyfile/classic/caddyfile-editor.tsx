@@ -10,8 +10,8 @@ import { Spinner } from "@/components/ui/spinner";
 import type { DiffLine } from "@/lib/line-diff";
 import { caddyfileEditorAction } from "@/server/caddy/caddyfile-actions";
 import type { CaddyfileEditorResult } from "@/server/caddy/caddyfile-form";
-import { type Messages, translateCode } from "@/i18n";
-import { useI18n } from "@/i18n/client";
+import { type Messages, translateCode } from "@/messages";
+import { useMessages } from "@/messages/client";
 
 import { applySentence, TONE_CLASSES } from "@/app/(app)/config/sync-labels";
 
@@ -29,7 +29,7 @@ export function CaddyfileEditor({
     attempt: 0,
   });
   const [text, setText] = useState(initialContent);
-  const { t } = useI18n();
+  const { t } = useMessages();
   const c = t.caddyfile;
   // After a successful save the file is the (normalized) text.
   const [synced, setSynced] = useState(0);

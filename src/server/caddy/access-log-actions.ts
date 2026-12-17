@@ -3,8 +3,8 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 
-import { code } from "@/i18n/codes";
-import { getI18n } from "@/i18n/server";
+import { code } from "@/messages";
+import { getMessages } from "@/messages/server";
 import { sha256Of } from "@/lib/sha256";
 import {
   addAccessLogImports,
@@ -33,7 +33,7 @@ export async function enableAccessLogAction(
   baseSha256: unknown,
 ): Promise<SiteActionResult> {
   await requireAccess();
-  const { t } = await getI18n();
+  const { t } = await getMessages();
   const parsed = selection.safeParse(sites);
   if (!parsed.success) return { ok: false, message: t.actions.changeFailed };
 

@@ -8,14 +8,14 @@ import {
   DropdownMenuRadioGroup,
   DropdownMenuRadioItem,
 } from "@/components/ui/dropdown-menu";
-import { useI18n } from "@/i18n/client";
+import { useMessages } from "@/messages/client";
 import { DESIGNS, type Design } from "@/design";
 import { cn } from "@/lib/utils";
 
 import { useDesign } from "./design-provider";
 
 function useDesignTexts(): Record<Design, { label: string; hint: string }> {
-  const { t } = useI18n();
+  const { t } = useMessages();
   return {
     classic: {
       label: t.settings.design.classic,
@@ -28,9 +28,9 @@ function useDesignTexts(): Record<Design, { label: string; hint: string }> {
   };
 }
 
-/** Design choice inside the account menu, next to appearance and language. */
+/** Design choice inside the account menu, next to appearance. */
 export function DesignMenuGroup() {
-  const { t } = useI18n();
+  const { t } = useMessages();
   const { design, setDesign } = useDesign();
   const texts = useDesignTexts();
   return (

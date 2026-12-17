@@ -4,7 +4,7 @@ import { useState } from "react";
 
 import { MetricSwitch } from "@/components/metrics/metric-switch";
 import { niceBytesMax, trafficColor } from "@/components/metrics/traffic";
-import { useI18n } from "@/i18n/client";
+import { useMessages } from "@/messages/client";
 import { formatBytes, formatCount, formatPercent } from "@/lib/format";
 import type { TrafficSegment } from "@/modules/access-log/queries";
 
@@ -36,7 +36,7 @@ export function TrafficChart({
   segments: TrafficSegment[];
 }) {
   const [active, setActive] = useState<number | null>(null);
-  const { locale, t } = useI18n();
+  const { locale, t } = useMessages();
   const c = t.metrics.chart;
   const tr = t.metrics.traffic;
   const size = (n: number) => formatBytes(n, locale);

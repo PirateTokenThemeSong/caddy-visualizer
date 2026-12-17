@@ -15,7 +15,7 @@ import { lastAppliedRevision } from "@/modules/caddy/revisions";
 import { requireAccess } from "@/server/auth/session";
 import { getDb } from "@/server/db";
 import { getEnv } from "@/server/env";
-import { code } from "@/i18n/codes";
+import { code } from "@/messages";
 
 /*
  * Server-side entry point to Caddy's admin API. `server-only` makes the build

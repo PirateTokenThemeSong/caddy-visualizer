@@ -16,8 +16,8 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
-import { translateCode } from "@/i18n";
-import { useI18n } from "@/i18n/client";
+import { translateCode } from "@/messages";
+import { useMessages } from "@/messages/client";
 import { rollbackRevisionAction } from "@/server/caddy/apply-actions";
 
 const MAX_LISTED = 8;
@@ -40,7 +40,7 @@ export function RollbackButton({
   const [open, setOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
-  const { t } = useI18n();
+  const { t } = useMessages();
   const r = t.config.rollback;
 
   function confirm() {

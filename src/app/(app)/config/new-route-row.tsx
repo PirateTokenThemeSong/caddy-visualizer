@@ -8,8 +8,8 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Spinner } from "@/components/ui/spinner";
-import { translateCode } from "@/i18n";
-import { useI18n } from "@/i18n/client";
+import { translateCode } from "@/messages";
+import { useMessages } from "@/messages/client";
 import { TLS_MODES } from "@/modules/caddy/tls";
 import { createSiteAction } from "@/server/caddy/site-actions";
 import {
@@ -29,7 +29,7 @@ const INITIAL: SiteFormState = { values: emptySiteFormValues, attempt: 0 };
  * site can have (redirects, load balancing, auth, …) stays in the full form.
  */
 export function NewRouteRow() {
-  const { t } = useI18n();
+  const { t } = useMessages();
   const i = t.config.inline;
   const { draft, setDraft } = useRouteDraft();
   const [state, formAction, pending] = useActionState(

@@ -1,4 +1,4 @@
-import type { Locale, Messages } from "@/i18n";
+import type { Locale, Messages } from "@/messages";
 import { formatCount, formatMs } from "@/lib/format";
 import type { Schematic } from "@/modules/access-log/schematic";
 

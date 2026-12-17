@@ -6,8 +6,8 @@ import {
 } from "@/components/classic/certificates/certificate-charts";
 import { EmptyState } from "@/components/empty-state";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { translateCode } from "@/i18n";
-import { getI18n } from "@/i18n/server";
+import { translateCode } from "@/messages";
+import { getMessages } from "@/messages/server";
 import { formatDateTime } from "@/lib/format";
 import { loadCertificateOverview } from "@/server/certificates/checks";
 
@@ -17,7 +17,7 @@ import { CheckNow } from "@/app/(app)/certificates/check-now";
 export default async function CertificatesPage() {
   const [overview, { locale, t }] = await Promise.all([
     loadCertificateOverview(),
-    getI18n(),
+    getMessages(),
   ]);
   const c = t.certificates;
 

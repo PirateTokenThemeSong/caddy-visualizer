@@ -2,7 +2,7 @@ import { X509Certificate } from "node:crypto";
 import { lookup as dnsLookup } from "node:dns/promises";
 import tls from "node:tls";
 
-import { code } from "@/i18n/codes";
+import { code } from "@/messages";
 
 import {
   type AddressClass,

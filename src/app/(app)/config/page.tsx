@@ -3,8 +3,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import { Button } from "@/components/ui/button";
-import type { Messages } from "@/i18n";
-import { getI18n } from "@/i18n/server";
+import type { Messages } from "@/messages";
+import { getMessages } from "@/messages/server";
 import { formatDateTime } from "@/lib/format";
 import { sha256Of } from "@/lib/sha256";
 import { listCaddyfileSites } from "@/modules/caddy/caddyfile-sites";
@@ -43,14 +43,14 @@ import { getDesign } from "@/server/design";
 import ClassicConfigPage from "./classic/classic-page";
 
 export async function generateMetadata(): Promise<Metadata> {
-  return { title: (await getI18n()).t.config.title };
+  return { title: (await getMessages()).t.config.title };
 }
 
 const HISTORY_LENGTH = 10;
 
 async function SchematicConfigPage({ searchParams }: PageProps<"/config">) {
   await requireAccess();
-  const { locale, t } = await getI18n();
+  const { locale, t } = await getMessages();
   const c = t.config;
   const db = getDb();
   const configured = isCaddyConfigured();

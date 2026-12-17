@@ -10,8 +10,7 @@ import {
 import { DesignProvider } from "@/components/design/design-provider";
 import { ThemeProvider } from "@/components/theme/theme-provider";
 import { THEME_COLORS } from "@/design";
-import { I18nProvider } from "@/i18n/client";
-import { getI18n } from "@/i18n/server";
+import { getMessages } from "@/messages/server";
 import { getDesign } from "@/server/design";
 
 import "./globals.css";
@@ -46,7 +45,7 @@ const FONT_VARIABLES = [inter, interTight, geistMono, schibsted, martianMono]
   .join(" ");
 
 export async function generateMetadata(): Promise<Metadata> {
-  const { t } = await getI18n();
+  const { t } = await getMessages();
   return {
     title: { default: t.app.name, template: `%s · ${t.app.name}` },
     description: t.app.description,
@@ -69,10 +68,10 @@ export async function generateViewport(): Promise<Viewport> {
 }
 
 export default async function RootLayout({ children }: LayoutProps<"/">) {
-  const [{ locale }, design] = await Promise.all([getI18n(), getDesign()]);
+  const design = await getDesign();
   return (
     <html
-      lang={locale}
+      lang="en"
       suppressHydrationWarning
       data-design={design}
       className={FONT_VARIABLES}
@@ -84,9 +83,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
           enableSystem
           disableTransitionOnChange
         >
-          <I18nProvider locale={locale}>
-            <DesignProvider design={design}>{children}</DesignProvider>
-          </I18nProvider>
+          <DesignProvider design={design}>{children}</DesignProvider>
         </ThemeProvider>
       </body>
     </html>

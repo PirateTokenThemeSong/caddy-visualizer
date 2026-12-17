@@ -1,7 +1,7 @@
 import { History } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
-import { type Locale, type Messages, translateCode } from "@/i18n";
+import { type Locale, type Messages, translateCode } from "@/messages";
 import { formatDateTime } from "@/lib/format";
 import {
   type ConfigRevision,

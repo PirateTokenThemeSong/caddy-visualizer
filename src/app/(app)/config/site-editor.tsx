@@ -72,8 +72,8 @@ import {
   type SiteFormValues,
   siteFormValues,
 } from "@/server/caddy/site-form";
-import { translateCode } from "@/i18n";
-import { useI18n } from "@/i18n/client";
+import { translateCode } from "@/messages";
+import { useMessages } from "@/messages/client";
 
 import { FieldError } from "./field-error";
 import { LoadBalancingFields, type LbState } from "./load-balancing-fields";
@@ -179,7 +179,7 @@ export function SiteEditor({
   const httpsUpstream = /^\s*https:\/\//i.test(
     lb.enabled ? (lb.input.backends[0]?.upstream ?? "") : upstream,
   );
-  const { t } = useI18n();
+  const { t } = useMessages();
   const e = t.config.editor;
 
   /** Error codes; translated where they are shown. */
@@ -673,7 +673,7 @@ function BasicAuthFields({
   onBlur: (field: SiteField, input: HTMLInputElement) => void;
   onChange: (field: SiteField, input: HTMLInputElement) => void;
 }) {
-  const { t } = useI18n();
+  const { t } = useMessages();
   const e = t.config.editor;
   const [enabled, setEnabled] = useState(values.basicAuth);
   const [password, setPassword] = useState("");
@@ -857,7 +857,7 @@ function UpstreamHeadersFields({
   onChange: (key: HeaderFieldKey, input: HTMLInputElement) => void;
   onRowsChanged: () => void;
 }) {
-  const { t } = useI18n();
+  const { t } = useMessages();
   const e = t.config.editor;
   const [rows, setRows] = useState<HeaderRow[]>(() =>
     initial.map((row, index) => ({ key: index, ...row })),
@@ -1060,7 +1060,7 @@ function RateLimitFields({
   onChange: (key: RateLimitFieldKey, input: HTMLInputElement) => void;
   onRowsChanged: () => void;
 }) {
-  const { t } = useI18n();
+  const { t } = useMessages();
   const e = t.config.editor;
   const [rows, setRows] = useState<RuleRow[]>(() =>
     initial.map((rule, index) => ({ rowKey: index, ...rule })),

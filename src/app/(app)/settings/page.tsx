@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 
 import { DesignSection } from "@/components/design/design-section";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { getI18n } from "@/i18n/server";
+import { getMessages } from "@/messages/server";
 import { requireAccess } from "@/server/auth/session";
 
 import { CaddyStatusCard } from "./caddy-status-card";
@@ -13,12 +13,12 @@ import { getDesign } from "@/server/design";
 import ClassicSettingsPage from "./classic/classic-page";
 
 export async function generateMetadata(): Promise<Metadata> {
-  return { title: (await getI18n()).t.settings.title };
+  return { title: (await getMessages()).t.settings.title };
 }
 
 async function SchematicSettingsPage() {
   const access = await requireAccess();
-  const { t } = await getI18n();
+  const { t } = await getMessages();
   return (
     <div className="flex flex-col gap-5 md:gap-7">
       {access.mode === "proxy" ? (

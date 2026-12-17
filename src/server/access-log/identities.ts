@@ -3,7 +3,7 @@ import "server-only";
 import { eq } from "drizzle-orm";
 
 import { formatDateTime } from "@/lib/format";
-import type { Locale } from "@/i18n/locales";
+import type { Locale } from "@/messages";
 import type { Db } from "@/server/db/client";
 
 import {

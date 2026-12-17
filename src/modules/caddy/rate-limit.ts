@@ -1,4 +1,4 @@
-import { code } from "@/i18n/codes";
+import { code } from "@/messages";
 
 import { caddyText, caddyToken, type CaddyDirective } from "./caddyfile";
 import { type ParseResult, parsed, rejected } from "./parse-result";

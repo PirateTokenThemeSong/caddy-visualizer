@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { z } from "zod";
 
-import { getI18n } from "@/i18n/server";
+import { getMessages } from "@/messages/server";
 import { toLoadBalancingInput } from "@/modules/caddy/load-balancing";
 import { formatWindow } from "@/modules/caddy/rate-limit";
 import { getSite } from "@/modules/caddy/sites";
@@ -14,7 +14,7 @@ import { getDb } from "@/server/db";
 import { SiteEditor } from "../../site-editor";
 
 export async function generateMetadata(): Promise<Metadata> {
-  return { title: (await getI18n()).t.config.editor.editTitle };
+  return { title: (await getMessages()).t.config.editor.editTitle };
 }
 
 export default async function EditSitePage({
@@ -24,7 +24,7 @@ export default async function EditSitePage({
   const id = z.uuid().safeParse((await params).id);
   const site = id.success ? await getSite(getDb(), id.data) : null;
   if (!site) notFound();
-  const { t } = await getI18n();
+  const { t } = await getMessages();
 
   return (
     <SiteEditor

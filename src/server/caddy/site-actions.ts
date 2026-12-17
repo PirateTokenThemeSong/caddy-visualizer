@@ -14,8 +14,8 @@ import {
   updateSite,
 } from "@/modules/caddy/sites";
 import type { SiteFieldErrors } from "@/modules/caddy/contracts";
-import { code } from "@/i18n/codes";
-import { getI18n } from "@/i18n/server";
+import { code } from "@/messages";
+import { getMessages } from "@/messages/server";
 import { requireAccess } from "@/server/auth/session";
 import { getDb } from "@/server/db";
 
@@ -62,7 +62,7 @@ export async function createSiteAction(
   formData: FormData,
 ): Promise<SiteFormState> {
   await requireAccess();
-  const { t } = await getI18n();
+  const { t } = await getMessages();
   const input = siteFormValues(formData);
   const values = echoedValues(input);
   const attempt = previous.attempt + 1;
@@ -92,7 +92,7 @@ export async function updateSiteAction(
   formData: FormData,
 ): Promise<SiteFormState> {
   await requireAccess();
-  const { t } = await getI18n();
+  const { t } = await getMessages();
   const input = siteFormValues(formData);
   const values = echoedValues(input);
   const attempt = previous.attempt + 1;
@@ -138,7 +138,7 @@ export async function setSiteEnabledAction(
   enabled: unknown,
 ): Promise<SiteActionResult> {
   await requireAccess();
-  const { t } = await getI18n();
+  const { t } = await getMessages();
   const parsedId = siteId.safeParse(id);
   if (!parsedId.success || typeof enabled !== "boolean") {
     return { ok: false, message: t.actions.changeFailed };
@@ -160,7 +160,7 @@ export async function setSiteEnabledAction(
 
 export async function deleteSiteAction(id: unknown): Promise<SiteActionResult> {
   await requireAccess();
-  const { t } = await getI18n();
+  const { t } = await getMessages();
   const parsedId = siteId.safeParse(id);
   if (!parsedId.success) return { ok: false, message: t.actions.deleteFailed };
 

@@ -7,8 +7,8 @@ import {
 } from "@/components/certificates/certificate-charts";
 import { EmptyState } from "@/components/empty-state";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { translateCode } from "@/i18n";
-import { getI18n } from "@/i18n/server";
+import { translateCode } from "@/messages";
+import { getMessages } from "@/messages/server";
 import { formatDateTime } from "@/lib/format";
 import { loadCertificateOverview } from "@/server/certificates/checks";
 
@@ -19,13 +19,13 @@ import { getDesign } from "@/server/design";
 import ClassicCertificatesPage from "./classic/classic-page";
 
 export async function generateMetadata(): Promise<Metadata> {
-  return { title: (await getI18n()).t.certificates.title };
+  return { title: (await getMessages()).t.certificates.title };
 }
 
 async function SchematicCertificatesPage() {
   const [overview, { locale, t }] = await Promise.all([
     loadCertificateOverview(),
-    getI18n(),
+    getMessages(),
   ]);
   const c = t.certificates;
 

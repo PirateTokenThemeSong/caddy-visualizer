@@ -16,8 +16,8 @@ import { KpiRow } from "@/components/dashboard/kpi-row";
 import { SchematicDiagram } from "@/components/dashboard/schematic";
 import { TrafficChart } from "@/components/dashboard/traffic-chart";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { translateCode } from "@/i18n";
-import { getI18n } from "@/i18n/server";
+import { translateCode } from "@/messages";
+import { getMessages } from "@/messages/server";
 import { RANGES } from "@/modules/access-log/queries";
 import {
   buildSchematic,
@@ -38,7 +38,7 @@ import { getDesign } from "@/server/design";
 import ClassicDashboardPage from "./classic/classic-page";
 
 export async function generateMetadata(): Promise<Metadata> {
-  return { title: (await getI18n()).t.dashboard.title };
+  return { title: (await getMessages()).t.dashboard.title };
 }
 
 async function SchematicDashboardPage({
@@ -51,7 +51,7 @@ async function SchematicDashboardPage({
     loadTrafficMetrics(range),
     loadUpstreamFlows(range),
     loadDashboardActivity(),
-    getI18n(),
+    getMessages(),
   ]);
   const d = t.dashboard;
   // Stored results for the sites just read; no handshake on page view.

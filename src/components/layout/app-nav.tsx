@@ -8,7 +8,7 @@ import {
   navItems,
   primaryNavItems,
 } from "@/config/navigation";
-import { useI18n } from "@/i18n/client";
+import { useMessages } from "@/messages/client";
 import { cn } from "@/lib/utils";
 
 /**
@@ -17,7 +17,7 @@ import { cn } from "@/lib/utils";
  */
 export function TopNav({ className }: { className?: string }) {
   const pathname = usePathname();
-  const { t } = useI18n();
+  const { t } = useMessages();
 
   return (
     <nav aria-label={t.nav.main} className={className}>
@@ -70,7 +70,7 @@ export function TopNav({ className }: { className?: string }) {
 /** Floating tab bar for phones (primary sections only). */
 export function BottomNav({ className }: { className?: string }) {
   const pathname = usePathname();
-  const { t } = useI18n();
+  const { t } = useMessages();
 
   return (
     <nav

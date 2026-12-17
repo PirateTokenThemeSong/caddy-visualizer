@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 
 import { Alert, AlertAction, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
-import { useI18n } from "@/i18n/client";
+import { useMessages } from "@/messages/client";
 
 import {
   type Tone,
@@ -27,7 +27,7 @@ export function FlashNotice({
 }) {
   const Icon = TONE_ICONS[tone];
   const [visible, setVisible] = useState(true);
-  const { t } = useI18n();
+  const { t } = useMessages();
 
   useEffect(() => {
     window.history.replaceState(null, "", window.location.pathname);

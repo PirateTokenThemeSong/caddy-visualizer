@@ -1,9 +1,9 @@
 import { Skeleton } from "@/components/ui/skeleton";
-import { getI18n } from "@/i18n/server";
+import { getMessages } from "@/messages/server";
 
 /** Shown while the certificate results are loaded. */
 export default async function CertificatesLoading() {
-  const { t } = await getI18n();
+  const { t } = await getMessages();
   return (
     <div className="flex flex-col gap-4" aria-busy aria-live="polite">
       <span className="sr-only">{t.certificates.loading}</span>
