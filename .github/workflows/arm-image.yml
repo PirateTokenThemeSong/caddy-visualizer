@@ -37,7 +37,7 @@ jobs:
         with:
           # Derived from the repository rather than a hardcoded owner/path:
           # metadata-action lowercases the reference, so a mixed-case login
-          # ("PirateTokenThemeSong") can never produce an invalid Docker tag
+          # ("skibuddy67") can never produce an invalid Docker tag
           # ("repository name must be lowercase") again.
           images: ghcr.io/${{ github.repository }}
           tags: |
